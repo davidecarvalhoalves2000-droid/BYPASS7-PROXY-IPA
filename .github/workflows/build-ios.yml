@@ -58,7 +58,8 @@ jobs:
           rm -rf Payload BYPASS7_PROXY.ipa
           mkdir Payload
           cp -R "$APP_PATH" "Payload/$APP_NAME"
-          ( cd Payload && zip -qry "../BYPASS7_PROXY.ipa" . )
+          test -f "Payload/$APP_NAME/Info.plist" || { echo "::error::Info.plist missing before zipping"; exit 1; }
+          zip -qry BYPASS7_PROXY.ipa Payload
           echo "--- IPA structure ---"
           unzip -l BYPASS7_PROXY.ipa | head -20
           echo "--- Checks ---"
