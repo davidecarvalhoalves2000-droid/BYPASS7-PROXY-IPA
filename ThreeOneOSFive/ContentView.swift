@@ -1,28 +1,137 @@
 import SwiftUI
 import UIKit
 
+struct LoginView: View {
+    @ObservedObject var viewModel: AuthenticationViewModel
+    @FocusState private var isKeyFieldFocused: Bool
+
+    private let accent = AppTheme.accent
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VStack(spacing: 0) {
+                LinearGradient(
+                    colors: [
+                        accent.opacity(0.55),
+                        Color.black,
+                        Color.black
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 300)
+                Spacer()
+            }
+            .ignoresSafeArea()
+
+            VStack(spacing: 28) {
+                Spacer(minLength: 40)
+
+                ZStack {
+                    Circle()
+                        .fill(accent.opacity(0.28))
+                        .frame(width: 150, height: 150)
+                    AppLogo(size: 108)
+                }
+                .accessibilityHidden(true)
+
+                Text("BYPASS7 PROXY")
+                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Key")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(accent)
+                    SecureField("Digite sua key", text: $viewModel.enteredKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .focused($isKeyFieldFocused)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color.white.opacity(0.08))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(accent.opacity(isKeyFieldFocused ? 0.9 : 0.4), lineWidth: 1)
+                        )
+                        .foregroundStyle(.white)
+                        .tint(accent)
+                        .onSubmit { submit() }
+                }
+                .padding(.horizontal, 8)
+
+                Button(action: submit) {
+                    Group {
+                        if viewModel.isLoading {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                    .tint(.white)
+                                Text("Validando...")
+                            }
+                        } else {
+                            Text("Entrar")
+                        }
+                    }
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14)
+                            .fill(LinearGradient(
+                                colors: [accent, accent.opacity(0.7)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            ))
+                    )
+                }
+                .disabled(viewModel.isLoading)
+                .padding(.horizontal, 8)
+
+                if viewModel.showError {
+                    Text(viewModel.errorMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
+                }
+
+                Spacer(minLength: 40)
+            }
+            .padding(.horizontal, 28)
+        }
+        .preferredColorScheme(.dark)
+        .onTapGesture {
+            isKeyFieldFocused = false
+        }
+    }
+
+    private func submit() {
+        guard !viewModel.isLoading else { return }
+        Task { await viewModel.login() }
+    }
+}
+
 struct ContentView: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @EnvironmentObject private var patchDraftCoordinator: PatchDraftCoordinator
     @State private var tabNavigation: AppTabNavigationState
-    @AppStorage(FeatureVisibility.cleanerStorageKey) private var cleanerEnabled = true
-    @AppStorage(FeatureVisibility.wallpapersStorageKey) private var wallpapersEnabled = true
+    @State private var showSettings = false
+    @State private var showLogs = false
 
     init() {
 #if targetEnvironment(simulator)
         let arguments = ProcessInfo.processInfo.arguments
         let initialTab: Int
-        if arguments.contains("--simulate-files-tab") {
-            initialTab = 1
-        } else if arguments.contains("--simulate-patch-tab") {
-            initialTab = 2
-        } else if arguments.contains("--simulate-cleaner-tab") {
-            initialTab = 3
-        } else if arguments.contains("--simulate-wallpaper-tab") {
-            initialTab = 4
+        if arguments.contains("--simulate-inject-tab") {
+            initialTab = AppSection.patches.rawValue
         } else {
-            initialTab = 0
+            initialTab = AppSection.home.rawValue
         }
         _tabNavigation = State(initialValue: AppTabNavigationState(selectedTab: initialTab))
 #else
@@ -46,15 +155,11 @@ struct ContentView: View {
         .onChange(of: patchDraftCoordinator.importRequest?.id) { requestID in
             if requestID != nil { tabNavigation.select(AppSection.patches.rawValue) }
         }
-        .onChange(of: cleanerEnabled) { _ in
-            tabNavigation.reconcileSelection(with: featureVisibility)
-        }
-        .onChange(of: wallpapersEnabled) { _ in
-            tabNavigation.reconcileSelection(with: featureVisibility)
-        }
         .onAppear {
             tabNavigation.reconcileSelection(with: featureVisibility)
         }
+        .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(isPresented: $showLogs) { LogView() }
     }
 
     private var compactLayout: some View {
@@ -97,7 +202,7 @@ struct ContentView: View {
                     )
                 }
             }
-            .navigationTitle("3105")
+            .navigationTitle("BYPASS7 PROXY")
             .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 300)
         } detail: {
             sectionContent(selectedVisibleSection)
@@ -110,21 +215,11 @@ struct ContentView: View {
     private func sectionContent(_ section: AppSection) -> some View {
         switch section {
         case .home:
-            DashboardView(
-                cleanerEnabled: $cleanerEnabled,
-                wallpapersEnabled: $wallpapersEnabled,
-                wallpapersSupported: wallpapersSupported
-            )
-        case .files:
-            AppDataBrowserView(
-                tabSession: filesTabSession
-            )
+            DashboardView()
         case .patches:
             PatchProjectsView()
-        case .cleaner:
-            CleanerView()
-        case .wallpapers:
-            WallpaperLabView()
+        case .files, .cleaner, .wallpapers:
+            EmptyView()
         }
     }
 
@@ -135,23 +230,8 @@ struct ContentView: View {
         )
     }
 
-    private var filesTabSession: Binding<FilesTabSession> {
-        Binding(
-            get: { tabNavigation.filesTabs },
-            set: { tabNavigation.setFilesTabs($0) }
-        )
-    }
-
     private var featureVisibility: FeatureVisibility {
-        FeatureVisibility(
-            cleanerEnabled: cleanerEnabled,
-            wallpapersEnabled: wallpapersEnabled,
-            wallpapersSupported: wallpapersSupported
-        )
-    }
-
-    private var wallpapersSupported: Bool {
-        WallpaperFeatureSupportPolicy.isSupported(major: AppInfo.versionTuple.major)
+        FeatureVisibility(cleanerEnabled: false, wallpapersEnabled: false, wallpapersSupported: false)
     }
 
     private var selectedVisibleSection: AppSection {
@@ -186,8 +266,8 @@ private extension AppSection {
     var titleKey: String {
         switch self {
         case .home: return "tab.home"
+        case .patches: return "tab.inject"
         case .files: return "tab.files"
-        case .patches: return "tab.patches"
         case .cleaner: return "tab.cleaner"
         case .wallpapers: return "tab.wallpapers"
         }
@@ -196,8 +276,8 @@ private extension AppSection {
     var systemImage: String {
         switch self {
         case .home: return "house.fill"
-        case .files: return "folder.fill"
         case .patches: return "shippingbox.fill"
+        case .files: return "folder.fill"
         case .cleaner: return "sparkles"
         case .wallpapers: return "photo.on.rectangle.angled"
         }
@@ -209,15 +289,11 @@ private struct DashboardView: View {
     @EnvironmentObject private var appState: AppState
     @State private var showSettings = false
     @State private var showLogs = false
-    @Binding var cleanerEnabled: Bool
-    @Binding var wallpapersEnabled: Bool
-    let wallpapersSupported: Bool
 
     var body: some View {
         NavigationStack {
             List {
                 deviceSection
-                featuresSection
             }
             .navigationBarTitleDisplayMode(.inline)
             .tint(AppTheme.accent)
@@ -237,23 +313,6 @@ private struct DashboardView: View {
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showLogs) { LogView() }
-        }
-    }
-
-    private var featuresSection: some View {
-        Section {
-            Toggle(isOn: $cleanerEnabled) {
-                Label(language.text("tab.cleaner"), systemImage: "sparkles")
-            }
-            if wallpapersSupported {
-                Toggle(isOn: $wallpapersEnabled) {
-                    Label(language.text("tab.wallpapers"), systemImage: "photo.on.rectangle.angled")
-                }
-            }
-        } header: {
-            Text(language.text("dashboard.features"))
-        } footer: {
-            Text(language.text("dashboard.features_footer"))
         }
     }
 

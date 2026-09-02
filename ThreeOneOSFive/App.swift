@@ -3,18 +3,17 @@ import UIKit
 
 @main
 struct ThreeOneOSFiveApp: App {
+    @StateObject private var authViewModel = AuthenticationViewModel()
     @StateObject private var appState = AppState()
     @StateObject private var patchDraftCoordinator = PatchDraftCoordinator()
     @StateObject private var fileOperationCoordinator = FileOperationCoordinator()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
-    @State private var showOnboarding = OnboardingStore.shouldShow()
-    @State private var showAttribution = false
     @State private var updateOffer: AppUpdateChecker.Offer?
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         setupLogCapture()
-        log("app: 3105 launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
+        log("app: BYPASS7 PROXY launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 
     private var language: AppLanguage {
@@ -30,61 +29,54 @@ struct ThreeOneOSFiveApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                ContentView()
-                    .environmentObject(appState)
-                    .environmentObject(patchDraftCoordinator)
-                    .environmentObject(fileOperationCoordinator)
-                    .environment(\.appLanguage, language)
-                    .environment(\.locale, language.locale)
-                    .opacity(showOnboarding ? 0 : 1)
-                    .allowsHitTesting(!showOnboarding)
-
-                if showOnboarding {
-                    OnboardingView {
-                        OnboardingStore.markCompleted()
-                        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                            showOnboarding = false
+            MainTabView(viewModel: authViewModel)
+                .environmentObject(appState)
+                .environmentObject(patchDraftCoordinator)
+                .environmentObject(fileOperationCoordinator)
+                .environment(\.appLanguage, language)
+                .environment(\.locale, language.locale)
+                .alert(item: $updateOffer) { offer in
+                    Alert(
+                        title: Text(language.text("update.title")),
+                        message: Text(language.text("update.message", offer.version)),
+                        primaryButton: .default(Text(language.text("update.agree"))) {
+                            UIApplication.shared.open(offer.url)
+                        },
+                        secondaryButton: .cancel(Text(language.text("update.dismiss"))) {
+                            AppUpdateChecker.dismiss(version: offer.version)
                         }
-                        appState.detectSupport()
-                        checkForUpdate()
-                    }
-                    .environment(\.appLanguage, language)
-                    .environment(\.locale, language.locale)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                    .zIndex(1)
+                    )
                 }
-            }
-            .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
-            .sheet(isPresented: $showAttribution) {
-                DisplayAttributionSheet()
-            }
-            .alert(item: $updateOffer) { offer in
-                Alert(
-                    title: Text(language.text("update.title")),
-                    message: Text(language.text("update.message", offer.version)),
-                    primaryButton: .default(Text(language.text("update.agree"))) {
-                        UIApplication.shared.open(offer.url)
-                    },
-                    secondaryButton: .cancel(Text(language.text("update.dismiss"))) {
-                        AppUpdateChecker.dismiss(version: offer.version)
-                    }
-                )
-            }
-            .onAppear {
-                if !showOnboarding {
+                .onChange(of: authViewModel.isAuthenticated) { isAuthenticated in
+                    guard isAuthenticated else { return }
                     appState.detectSupport()
                     checkForUpdate()
                 }
-            }
-            .onChange(of: scenePhase) { phase in
-                guard phase == .active, !showOnboarding else { return }
-                appState.detectSupport()
-            }
-            .onOpenURL { url in
-                patchDraftCoordinator.presentImport(url)
+                .onChange(of: scenePhase) { phase in
+                    guard phase == .active, authViewModel.isAuthenticated else { return }
+                    appState.detectSupport()
+                }
+                .onOpenURL { url in
+                    patchDraftCoordinator.presentImport(url)
+                }
+        }
+    }
+}
+
+struct MainTabView: View {
+    @ObservedObject var viewModel: AuthenticationViewModel
+
+    var body: some View {
+        Group {
+            if viewModel.isAuthenticated {
+                ContentView()
+                    .transition(.opacity)
+            } else {
+                LoginView(viewModel: viewModel)
+                    .transition(.opacity)
             }
         }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.isAuthenticated)
     }
 }
 
@@ -151,8 +143,6 @@ class AppState: ObservableObject {
     private func refreshKernelExploitStatus() {
         guard !kernelExploitRunning else { return }
 
-        // iOS < 26: kernel R/W success persists (no sandbox probe)
-        // iOS >= 26: verify full sandbox escape is still active
         if KernelExploit.requiresSandboxEscape {
             if KernelExploit.hasSandboxAccess() {
                 if !exploitStatus.isSuccess {
