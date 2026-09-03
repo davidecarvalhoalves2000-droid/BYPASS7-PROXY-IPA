@@ -146,10 +146,10 @@ class AuthenticationViewModel: ObservableObject {
     }
 
     private func handleSuccess(_ payload: [String: Any]) {
-        // Unlock condition is intentionally strict: the ONLY confirmed success
-        // signal is the JSON boolean literal `true` in the "success" field.
-        // No aliases, no status strings, no numeric truthiness, no fallbacks.
-        guard Self.isJSONTrue(payload["success"]) else {
+        // Unlock condition: the API returns { "status": "success", ... } on valid license activation.
+        // The ONLY confirmed success signal is the string "success" in the "status" field.
+        // HTTP 200 alone does NOT authenticate. No aliases, no boolean fallbacks.
+        guard (payload["status"] as? String) == "success" else {
             denyLogin(with: payload)
             return
         }
