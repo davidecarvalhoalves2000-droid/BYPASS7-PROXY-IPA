@@ -47,7 +47,11 @@ struct FeatureVisibility: Equatable {
         switch section {
         case .home, .patches:
             return true
-        case .files, .cleaner, .wallpapers:
+        case .cleaner:
+            return cleanerEnabled
+        case .wallpapers:
+            return wallpapersEnabled && wallpapersSupported
+        case .files:
             return false
         }
     }

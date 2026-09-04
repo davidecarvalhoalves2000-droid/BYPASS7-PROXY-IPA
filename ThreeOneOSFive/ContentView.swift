@@ -231,7 +231,10 @@ struct ContentView: View {
     }
 
     private var featureVisibility: FeatureVisibility {
-        FeatureVisibility(cleanerEnabled: false, wallpapersEnabled: false, wallpapersSupported: false)
+        let cleaner = UserDefaults.standard.bool(forKey: FeatureVisibility.cleanerStorageKey)
+        let wallpapers = UserDefaults.standard.bool(forKey: FeatureVisibility.wallpapersStorageKey)
+        let supported = WallpaperFeatureSupportPolicy.isSupported(major: AppInfo.versionTuple.major)
+        return FeatureVisibility(cleanerEnabled: cleaner, wallpapersEnabled: wallpapers, wallpapersSupported: supported)
     }
 
     private var selectedVisibleSection: AppSection {
