@@ -19,12 +19,14 @@ struct PatchProjectsView: View {
 private struct InjectFeaturesView: View {
     private enum Preset: CaseIterable, Identifiable {
         case headshot
+        case saci
         case fps144
 
         var id: UUID {
             let packageID: String
             switch self {
             case .headshot: packageID = "5E07EA32-72BC-441D-94FE-3050EB124150"
+            case .saci: packageID = "A33C711D-7B57-47A4-859E-88284B342205"
             case .fps144: packageID = "0856F902-5DD8-4721-A5E5-771F1D3EFA0B"
             }
             guard let id = UUID(uuidString: packageID) else {
@@ -36,6 +38,7 @@ private struct InjectFeaturesView: View {
         var title: String {
             switch self {
             case .headshot: return "HS PESCOÇO"
+            case .saci: return "HS SACI"
             case .fps144: return "144 FPS"
             }
         }
@@ -43,6 +46,7 @@ private struct InjectFeaturesView: View {
         var symbol: String {
             switch self {
             case .headshot: return "scope"
+            case .saci: return "leaf"
             case .fps144: return "speedometer"
             }
         }
@@ -243,7 +247,7 @@ private struct InjectFeaturesView: View {
             return
         }
         guard !item.isLocked, let project = item.project else {
-            if item.isOfficialPreset, preset == .fps144 || preset == .headshot {
+            if item.isOfficialPreset, preset == .fps144 || preset == .headshot || preset == .saci {
                 pendingAutoApplyFor = preset.id
                 store.requestUnlock(for: item) { [self] packageID, success in
                     guard packageID == pendingAutoApplyFor,

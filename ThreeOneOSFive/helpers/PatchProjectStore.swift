@@ -43,6 +43,10 @@ final class PatchProjectStore: ObservableObject {
         uuidString: "5E07EA32-72BC-441D-94FE-3050EB124150"
     )!
     private static let autoUnlockablePescocoPassword = "EHC XITS"
+    private static let autoUnlockableSaciPackageID = UUID(
+        uuidString: "A33C711D-7B57-47A4-859E-88284B342205"
+    )!
+    private static let autoUnlockableSaciPassword = "G7#vQ9!mZ2@rL8$xP4&kN6"
 
     private static func autoUnlockablePassword(for item: PatchLibraryItem) -> String? {
         guard item.isOfficialPreset else { return nil }
@@ -51,6 +55,9 @@ final class PatchProjectStore: ObservableObject {
         }
         if item.summary.packageID == autoUnlockablePescocoPackageID {
             return autoUnlockablePescocoPassword
+        }
+        if item.summary.packageID == autoUnlockableSaciPackageID {
+            return autoUnlockableSaciPassword
         }
         return nil
     }
