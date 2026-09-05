@@ -297,6 +297,7 @@ private struct DashboardView: View {
         NavigationStack {
             List {
                 deviceSection
+                discordSection
             }
             .navigationBarTitleDisplayMode(.inline)
             .tint(AppTheme.accent)
@@ -358,5 +359,20 @@ private struct DashboardView: View {
         } footer: {
             Text(language.text("settings.supported_range_summary"))
         }
+    }
+
+    private var discordSection: some View {
+        Section {
+            if let url = URL(string: "https://discord.gg/bypass7proxys") {
+                Link(destination: url) {
+                    Label("Discord BYPASS7 PROXY", systemImage: "bubble.left.and.bubble.right.fill")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.accent)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                }
+            }
+        }
+        .listRowBackground(Color.clear)
     }
 }
