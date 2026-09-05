@@ -22,10 +22,15 @@ private struct InjectFeaturesView: View {
         case fps144
 
         var id: UUID {
+            let packageID: String
             switch self {
-            case .headshot: return UUID(uuidString: "5E07EA32-72BC-441D-94FE-3050EB124150")!
-            case .fps144: return UUID(uuidString: "0856F902-5DD8-4721-A5E5-771F1D3EFA0")!
+            case .headshot: packageID = "5E07EA32-72BC-441D-94FE-3050EB124150"
+            case .fps144: packageID = "0856F902-5DD8-4721-A5E5-771F1D3EFA0B"
             }
+            guard let id = UUID(uuidString: packageID) else {
+                preconditionFailure("Invalid bundled preset package ID: \(packageID)")
+            }
+            return id
         }
 
         var title: String {

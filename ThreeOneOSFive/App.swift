@@ -55,6 +55,7 @@ struct ThreeOneOSFiveApp: App {
                 .onChange(of: scenePhase) { phase in
                     guard phase == .active, authViewModel.isAuthenticated else { return }
                     appState.detectSupport()
+                    authViewModel.revalidateInBackground()
                 }
                 .onOpenURL { url in
                     patchDraftCoordinator.presentImport(url)

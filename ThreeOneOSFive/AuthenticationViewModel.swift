@@ -2,11 +2,13 @@ import Foundation
 import Combine
 import CryptoKit
 import SwiftUI
+import Security
 
 @MainActor
 class AuthenticationViewModel: ObservableObject {
     @Published var isAuthenticated: Bool = false
     @Published var isLoading: Bool = false
+    @Published var isRevalidating: Bool = false
     @Published var showError: Bool = false
     @Published var errorMessage: String = ""
     @Published var enteredKey: String = ""
@@ -30,8 +32,11 @@ class AuthenticationViewModel: ObservableObject {
     private let endpoint = URL(string: "https://kaygen-final.vercel.app/api/public/validate")!
 
     init() {
-        if hasValidSession && !storedHWID.isEmpty {
-            isAuthenticated = true
+        // A persisted flag is never trusted on its own: a saved license must be
+        // revalidated against the backend before the user session is restored.
+        if !savedLicenseKey.isEmpty && !storedHWID.isEmpty {
+            isRevalidating = true
+            Task { await revalidateSavedLicense() }
         }
     }
 
@@ -55,6 +60,7 @@ class AuthenticationViewModel: ObservableObject {
     }
 
     func login() async {
+        guard !isRevalidating else { return }
         let trimmed = enteredKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             errorMessage = "Por favor, digite sua key"
@@ -82,18 +88,7 @@ class AuthenticationViewModel: ObservableObject {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            if let urlError = error as? URLError {
-                switch urlError.code {
-                case .notConnectedToInternet, .networkConnectionLost:
-                    errorMessage = "Sem conexão com a internet. Verifique sua rede."
-                case .timedOut:
-                    errorMessage = "Timeout na conexão. Tente novamente."
-                default:
-                    errorMessage = "Erro de rede: \(urlError.localizedDescription)"
-                }
-            } else {
-                errorMessage = "Erro ao conectar: \(error.localizedDescription)"
-            }
+            errorMessage = offlineMessage(for: error)
             showError = true
             return
         }
@@ -108,7 +103,7 @@ class AuthenticationViewModel: ObservableObject {
 
         switch http.statusCode {
         case 200...299:
-            handleSuccess(payload)
+            handleSuccess(payload, licenseKey: trimmed)
         case 400:
             let raw = Self.stringFromPayload(payload, keys: ["error", "message"])
             errorMessage = raw.isEmpty ? "Requisição inválida. Verifique sua key." : raw
@@ -145,7 +140,7 @@ class AuthenticationViewModel: ObservableObject {
         }
     }
 
-    private func handleSuccess(_ payload: [String: Any]) {
+    private func handleSuccess(_ payload: [String: Any], licenseKey: String) {
         // Unlock condition: the API returns { "status": "success", ... } on valid license activation.
         // The ONLY confirmed success signal is the string "success" in the "status" field.
         // HTTP 200 alone does NOT authenticate. No aliases, no boolean fallbacks.
@@ -156,31 +151,239 @@ class AuthenticationViewModel: ObservableObject {
 
         isAuthenticated = true
         hasValidSession = true
+        persistLicenseKey(licenseKey)
+        isRevalidating = false
+        showError = false
+        errorMessage = ""
         enteredKey = ""
     }
 
     private func denyLogin(with payload: [String: Any]) {
-        let reason = Self.stringFromPayload(payload, keys: ["message", "error", "reason"]).lowercased()
-
-        if Self.isJSONTrue(payload["expired"]) || reason.contains("expir") {
-            errorMessage = "A key expirou. Por favor, solicite uma nova key."
-        } else if Self.isJSONTrue(payload["blocked"]) || reason.contains("block") {
-            errorMessage = "A key foi bloqueada. Contate o suporte."
-        } else if Self.isJSONTrue(payload["hwid_mismatch"]) || reason.contains("hwid") {
-            errorMessage = "HWID incompatível. Esta key foi gerada para outro dispositivo."
-        } else {
-            let raw = Self.stringFromPayload(payload, keys: ["message", "error", "reason"])
-            errorMessage = raw.isEmpty ? "Key inválida. Verifique e tente novamente." : raw
-        }
+        errorMessage = denialReason(from: payload)
         showError = true
         enteredKey = ""
     }
 
-    func logout() {
+    private enum LicenseStatus: Equatable {
+        case valid
+        case denied(String)
+        case offline(String)
+    }
+
+    /// Validates the license that was saved during the last successful login.
+    /// Uses the exact same endpoint/application_id/contract as login; preserves HWID.
+    private func validateSavedLicense() async -> LicenseStatus {
+        let key = savedLicenseKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else {
+            return .denied("Chave não encontrada. Verifique sua key.")
+        }
+
+        let body: [String: Any] = [
+            "key": key,
+            "hwid": deviceHWID,
+            "application_id": applicationId
+        ]
+
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.timeoutInterval = 20
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: request)
+        } catch {
+            return .offline(offlineMessage(for: error))
+        }
+
+        guard let http = response as? HTTPURLResponse else {
+            return .offline("Erro de conexão com o servidor")
+        }
+
+        let payload = Self.parseJSONObject(data)
+        if (200...299).contains(http.statusCode) {
+            if (payload["status"] as? String) == "success" {
+                return .valid
+            }
+            return .denied(denialReason(from: payload))
+        }
+        return .denied(denialMessage(for: http.statusCode, payload: payload))
+    }
+
+    /// Launch-time revalidation. Runs before the user can use the app.
+    private func revalidateSavedLicense() async {
+        defer { isRevalidating = false }
+        switch await validateSavedLicense() {
+        case .valid:
+            isAuthenticated = true
+            hasValidSession = true
+            showError = false
+            errorMessage = ""
+        case .denied(let message):
+            clearSavedSession()
+            hasValidSession = false
+            showError = true
+            errorMessage = message
+        case .offline(let message):
+            // Offline is NOT treated as valid and NOT treated as revoked: the user
+            // stays logged out, but the saved key is kept so the next launch can retry.
+            isAuthenticated = false
+            hasValidSession = false
+            showError = true
+            errorMessage = message
+        }
+    }
+
+    /// Foreground revalidation (e.g. the app was left open and the license expired).
+    /// Offline or success leave the session untouched; a definitive denial logs out.
+    func revalidateInBackground() {
+        guard isAuthenticated, !isRevalidating else { return }
+        isRevalidating = true
+        Task {
+            defer { isRevalidating = false }
+            switch await validateSavedLicense() {
+            case .valid:
+                hasValidSession = true
+            case .denied(let message):
+                clearSavedSession()
+                hasValidSession = false
+                showError = true
+                errorMessage = message
+            case .offline:
+                break
+            }
+        }
+    }
+
+    private func clearSavedSession() {
         isAuthenticated = false
         hasValidSession = false
         storedHWID = ""
+        deleteSavedLicenseKey()
         enteredKey = ""
+    }
+
+    func logout() {
+        clearSavedSession()
+    }
+
+    private func denialReason(from payload: [String: Any]) -> String {
+        let reason = Self.stringFromPayload(payload, keys: ["message", "error", "reason"]).lowercased()
+
+        if Self.isJSONTrue(payload["expired"]) || reason.contains("expir") {
+            return "A key expirou. Por favor, solicite uma nova key."
+        }
+        if Self.isJSONTrue(payload["blocked"]) || reason.contains("block") {
+            return "A key foi bloqueada. Contate o suporte."
+        }
+        if Self.isJSONTrue(payload["hwid_mismatch"]) || reason.contains("hwid") {
+            return "HWID incompatível. Esta key foi gerada para outro dispositivo."
+        }
+        let raw = Self.stringFromPayload(payload, keys: ["message", "error", "reason"])
+        return raw.isEmpty ? "Key inválida. Verifique e tente novamente." : raw
+    }
+
+    private func denialMessage(for statusCode: Int, payload: [String: Any]) -> String {
+        switch statusCode {
+        case 400:
+            let raw = Self.stringFromPayload(payload, keys: ["error", "message"])
+            return raw.isEmpty ? "Requisição inválida. Verifique sua key." : raw
+        case 401:
+            return "Autenticação falhou. Verifique sua key."
+        case 403:
+            return "Acesso negado. Key bloqueada ou HWID incompatível."
+        case 404:
+            let code = Self.stringFromPayload(payload, keys: ["code"])
+            if code.uppercased() == "LICENSE_NOT_FOUND" {
+                return "Chave não encontrada. Verifique sua key."
+            }
+            let raw = Self.stringFromPayload(payload, keys: ["error", "message"])
+            return raw.isEmpty ? "Código de resposta inesperado: 404" : raw
+        case 429:
+            return "Muitas requisições. Tente novamente mais tarde."
+        case 500...599:
+            return "Erro no servidor. Tente novamente."
+        default:
+            let raw = Self.stringFromPayload(payload, keys: ["error", "message"])
+            return raw.isEmpty ? "Código de resposta inesperado: \(statusCode)" : raw
+        }
+    }
+
+    private func offlineMessage(for error: Error) -> String {
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .notConnectedToInternet, .networkConnectionLost:
+                return "Sem conexão com a internet. Verifique sua rede."
+            case .timedOut:
+                return "Timeout na conexão. Tente novamente."
+            default:
+                return "Erro de rede: \(urlError.localizedDescription)"
+            }
+        }
+        return "Erro ao conectar: \(error.localizedDescription)"
+    }
+
+    // MARK: - Saved license key (Keychain, never logged)
+
+    private var savedLicenseKey: String {
+        Self.keychainLoad().flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    }
+
+    private func persistLicenseKey(_ key: String) {
+        Self.keychainStore(Data(key.utf8))
+    }
+
+    private func deleteSavedLicenseKey() {
+        Self.keychainDelete()
+    }
+
+    private static let keychainService = "com.bypass7.proxy.license"
+    private static let keychainAccount = "saved-license-key"
+
+    private static func keychainStore(_ data: Data) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount
+        ]
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        ]
+        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updateStatus == errSecSuccess { return }
+        guard updateStatus == errSecItemNotFound else { return }
+        var newItem = query
+        attributes.forEach { newItem[$0.key] = $0.value }
+        SecItemAdd(newItem as CFDictionary, nil)
+    }
+
+    private static func keychainLoad() -> Data? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              !data.isEmpty else {
+            return nil
+        }
+        return data
+    }
+
+    private static func keychainDelete() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount
+        ]
+        SecItemDelete(query as CFDictionary)
     }
 
     private static func parseJSONObject(_ data: Data) -> [String: Any] {

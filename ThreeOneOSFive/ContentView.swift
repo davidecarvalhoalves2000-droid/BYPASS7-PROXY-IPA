@@ -72,6 +72,12 @@ struct LoginView: View {
                                     .tint(.white)
                                 Text("Validando...")
                             }
+                        } else if viewModel.isRevalidating {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                    .tint(.white)
+                                Text("Revalidando...")
+                            }
                         } else {
                             Text("Entrar")
                         }
@@ -89,7 +95,7 @@ struct LoginView: View {
                             ))
                     )
                 }
-                .disabled(viewModel.isLoading)
+                .disabled(viewModel.isLoading || viewModel.isRevalidating)
                 .padding(.horizontal, 8)
 
                 if viewModel.showError {
