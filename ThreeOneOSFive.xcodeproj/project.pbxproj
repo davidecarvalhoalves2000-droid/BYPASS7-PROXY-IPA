@@ -75,6 +75,7 @@
 		3105D111 /* apelapato_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D121; };
 		3105D112 /* rouk_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D122; };
 		3105D113 /* cria_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D123; };
+		3105D114 /* BYPASS7PROXY - HS SACI.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D124; };
 
 /* End PBXBuildFile section */
 
@@ -165,6 +166,7 @@
 		3105D121 /* apelapato_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = apelapato_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
 		3105D122 /* rouk_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = rouk_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
 		3105D123 /* cria_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = cria_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
+		3105D124 /* BYPASS7PROXY - HS SACI.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BYPASS7PROXY - HS SACI.3105"; sourceTree = "<group>"; };
 
 /* End PBXFileReference section */
 
@@ -326,6 +328,7 @@
 			children = (
 				3105D102 /* 144FPS.@Bypass7proxy.3105 */,
 				3105D103 /* BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105 */,
+				3105D124 /* BYPASS7PROXY - HS SACI.3105 */,
 			);
 			path = OfficialPatches;
 			sourceTree = "<group>";
@@ -405,6 +408,7 @@
 				3105D111,
 				3105D112,
 				3105D113,
+				3105D114,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
