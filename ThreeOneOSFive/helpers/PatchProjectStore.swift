@@ -35,7 +35,18 @@ final class PatchProjectStore: ObservableObject {
         let isOfficialPreset: Bool
     }
 
+    private static let autoUnlockableOfficialPackageID = UUID(
+        uuidString: "0856F902-5DD8-4721-A5E5-771F1D3EFA0B"
+    )!
+    private static let autoUnlockableOfficialPassword = "zn"
+
+    private static func autoUnlockable(item: PatchLibraryItem) -> Bool {
+        item.isOfficialPreset
+            && item.summary.packageID == autoUnlockableOfficialPackageID
+    }
+
     private var pendingUnlock: PendingUnlock?
+    private var unlockCompletion: ((UUID, Bool) -> Void)?
 
     init() {
         reload()
@@ -169,17 +180,22 @@ final class PatchProjectStore: ObservableObject {
         }
     }
 
-    func requestUnlock(for item: PatchLibraryItem) {
+    func requestUnlock(for item: PatchLibraryItem, completion: ((UUID, Bool) -> Void)? = nil) {
         guard item.isLocked, !isBusy else { return }
         do {
             let data = try PatchProjectLibrary.readPackage(at: item.packageURL)
             log("patch: unlock requested for \(item.summary.packageID) — official=\(item.isOfficialPreset) url=\(item.packageURL.lastPathComponent)")
+            unlockCompletion = completion
             pendingUnlock = PendingUnlock(
                 data: data,
                 summary: item.summary,
                 existingURL: item.packageURL,
                 isOfficialPreset: item.isOfficialPreset
             )
+            if Self.autoUnlockable(item: item) {
+                unlockOfficial144()
+                return
+            }
             passwordRequest = PatchPasswordRequest(summary: item.summary)
         } catch let error as PatchPackageError {
             present(error)
@@ -189,7 +205,21 @@ final class PatchProjectStore: ObservableObject {
     }
 
     func unlock(password: String) {
+        performUnlock(password: password)
+    }
+
+    func unlockOfficial144() {
+        guard pendingUnlock?.isOfficialPreset == true,
+              pendingUnlock?.summary.packageID == Self.autoUnlockableOfficialPackageID,
+              !isBusy else { return }
+        performUnlock(password: Self.autoUnlockableOfficialPassword)
+    }
+
+    private func performUnlock(password: String) {
         guard let pending = pendingUnlock, !isBusy else { return }
+        let requestedID = pending.summary.packageID
+        let completion = unlockCompletion
+        unlockCompletion = nil
         isBusy = true
         unlockErrorKey = nil
         Task.detached(priority: .userInitiated) { [weak self] in
@@ -214,12 +244,35 @@ final class PatchProjectStore: ObservableObject {
                 }
                 await self?.clearPendingUnlock()
                 await self?.finishOperation(successMessageKey: "patch.unlocked_message")
+                await self?.emitUnlockCompletion(
+                    packageID: requestedID,
+                    success: true,
+                    completion: completion
+                )
             } catch let error as PatchPackageError {
+                await self?.emitUnlockCompletion(
+                    packageID: requestedID,
+                    success: false,
+                    completion: completion
+                )
                 await self?.failUnlock(error)
             } catch {
+                await self?.emitUnlockCompletion(
+                    packageID: requestedID,
+                    success: false,
+                    completion: completion
+                )
                 await self?.failUnlock(.invalidPasswordOrCorruptedPackage)
             }
         }
+    }
+
+    private func emitUnlockCompletion(
+        packageID: UUID,
+        success: Bool,
+        completion: ((UUID, Bool) -> Void)?
+    ) {
+        completion?(packageID, success)
     }
 
     func cancelUnlock() {

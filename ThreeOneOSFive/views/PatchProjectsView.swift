@@ -71,6 +71,7 @@ private struct InjectFeaturesView: View {
     @State private var states: [UUID: FeatureState] = [:]
     @State private var actionAlert: PatchStoreAlert?
     @State private var isPatchOperationInFlight = false
+    @State private var pendingAutoApplyFor: UUID?
 
     var body: some View {
         NavigationStack {
@@ -242,7 +243,25 @@ private struct InjectFeaturesView: View {
             return
         }
         guard !item.isLocked, let project = item.project else {
-            store.requestUnlock(for: item)
+            if item.isOfficialPreset, preset == .fps144 {
+                pendingAutoApplyFor = preset.id
+                store.requestUnlock(for: item) { [self] packageID, success in
+                    guard packageID == pendingAutoApplyFor,
+                          let preset = Preset.allCases.first(where: { $0.id == packageID })
+                    else {
+                        pendingAutoApplyFor = nil
+                        return
+                    }
+                    pendingAutoApplyFor = nil
+                    if success,
+                       let unlocked = store.items.first(where: { $0.id == preset.id }),
+                       !unlocked.isLocked {
+                        apply(preset)
+                    }
+                }
+            } else {
+                store.requestUnlock(for: item)
+            }
             return
         }
 
