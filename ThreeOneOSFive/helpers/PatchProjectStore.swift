@@ -173,6 +173,7 @@ final class PatchProjectStore: ObservableObject {
         guard item.isLocked, !isBusy else { return }
         do {
             let data = try PatchProjectLibrary.readPackage(at: item.packageURL)
+            log("patch: unlock requested for \(item.summary.packageID) — official=\(item.isOfficialPreset) url=\(item.packageURL.lastPathComponent)")
             pendingUnlock = PendingUnlock(
                 data: data,
                 summary: item.summary,

@@ -46,6 +46,7 @@ enum PatchProjectLibrary {
             do {
                 let item = try makeItem(at: url, isOfficialPreset: true, fileManager: fileManager)
                 byID[item.id] = item
+                log("patch: loaded bundled official preset \(item.summary.packageID) from \(url.lastPathComponent)")
             } catch {
                 log("patch: skipped invalid bundled preset \(url.lastPathComponent)")
             }
@@ -63,6 +64,12 @@ enum PatchProjectLibrary {
         for url in urls where url.pathExtension.lowercased() == "3105" {
             do {
                 let item = try makeItem(at: url, isOfficialPreset: false, fileManager: fileManager)
+                if let existing = byID[item.id] {
+                    if existing.isOfficialPreset {
+                        log("patch: skipped disk package \(url.lastPathComponent) — official preset \(item.id) always wins")
+                    }
+                    continue
+                }
                 byID[item.id] = item
             } catch {
                 log("patch: skipped invalid local package \(url.lastPathComponent)")
