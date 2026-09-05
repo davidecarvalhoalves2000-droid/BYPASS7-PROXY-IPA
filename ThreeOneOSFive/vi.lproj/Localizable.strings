@@ -1,3 +1,11 @@
+"browser.target_information" = "Thông tin mục tiêu";
+"browser.target_bundle_id" = "Bundle ID";
+"browser.target_relative_path" = "Đường dẫn tương đối";
+"browser.target_filename" = "Tên tệp";
+"browser.target_size" = "Kích thước";
+"browser.target_copy" = "Sao chép";
+"browser.target_copied" = "Đã sao chép";
+"browser.target_information_footer" = "Chỉ dùng để chẩn đoán. Không có tệp nào bị thay đổi.";
 "app.subtitle" = "Trình chỉnh sửa MobileGestalt";
 "app.capability_editor" = "Trình chỉnh sửa tính năng MobileGestalt";
 "common.close" = "Đóng";

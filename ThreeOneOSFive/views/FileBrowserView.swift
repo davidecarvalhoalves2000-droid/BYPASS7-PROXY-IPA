@@ -24,6 +24,7 @@ struct FileBrowserView: View {
     @State private var activityText: String?
     @State private var replacementNotice: FileReplacementNotice?
     @State private var operationNotice: FileReplacementNotice?
+    @State private var targetInformation: PatchTargetInformation?
     @State private var namePrompt: FileNamePrompt?
     @State private var nameInput = ""
     @State private var pendingImportPickerID: UUID?
@@ -246,6 +247,9 @@ struct FileBrowserView: View {
             )
             .ignoresSafeArea()
         }
+        .sheet(item: $targetInformation) { information in
+            PatchTargetInformationView(information: information)
+        }
         .overlay {
             ZStack {
                 if let activityText {
@@ -441,6 +445,16 @@ struct FileBrowserView: View {
         }
         Divider()
         if !entry.isDirectory {
+            if let information = targetInformation(for: entry) {
+                Button {
+                    targetInformation = information
+                } label: {
+                    Label(
+                        language.text("browser.target_information"),
+                        systemImage: "info.circle"
+                    )
+                }
+            }
             Button {
                 requestReplacement(for: entry)
             } label: {
@@ -461,6 +475,24 @@ struct FileBrowserView: View {
         } label: {
             Label(language.text("browser.delete"), systemImage: "trash")
         }
+    }
+
+    private func targetInformation(for entry: FileEntry) -> PatchTargetInformation? {
+        guard !entry.isDirectory, let bundleID else { return nil }
+        let root = URL(fileURLWithPath: containerPath, isDirectory: true).standardizedFileURL
+        let target = URL(fileURLWithPath: entry.path).standardizedFileURL
+        guard target.path.hasPrefix(root.path + "/") else { return nil }
+
+        let relativePath = String(target.path.dropFirst(root.path.count + 1))
+        guard let canonicalRelativePath = try? PatchPathValidator.canonicalRelativePath(relativePath) else {
+            return nil
+        }
+        return PatchTargetInformation(
+            bundleID: bundleID,
+            relativePath: canonicalRelativePath,
+            filename: entry.name,
+            byteCount: entry.size
+        )
     }
 
     private func openDirectoryInNewTab(_ entry: FileEntry) {
@@ -1494,6 +1526,82 @@ private struct FileReplacementNotice: Identifiable {
     let id = UUID()
     let title: String
     let message: String
+}
+
+private struct PatchTargetInformation: Identifiable {
+    let id = UUID()
+    let bundleID: String
+    let relativePath: String
+    let filename: String
+    let byteCount: Int64
+
+    var clipboardText: String {
+        """
+        Bundle ID: \(bundleID)
+        Relative Path: \(relativePath)
+        Filename: \(filename)
+        Size: \(byteCount)
+        """
+    }
+}
+
+private struct PatchTargetInformationView: View {
+    @Environment(\.appLanguage) private var language
+    @Environment(\.dismiss) private var dismiss
+    let information: PatchTargetInformation
+    @State private var copied = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    detail(language.text("browser.target_bundle_id"), value: information.bundleID)
+                    detail(language.text("browser.target_relative_path"), value: information.relativePath)
+                    detail(language.text("browser.target_filename"), value: information.filename)
+                    detail(
+                        language.text("browser.target_size"),
+                        value: ByteCountFormatter.string(
+                            fromByteCount: information.byteCount,
+                            countStyle: .file
+                        ) + " (\(information.byteCount) bytes)"
+                    )
+                } footer: {
+                    Text(language.text("browser.target_information_footer"))
+                }
+            }
+            .navigationTitle(language.text("browser.target_information"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(language.text("common.done")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        UIPasteboard.general.string = information.clipboardText
+                        copied = true
+                    } label: {
+                        Label(
+                            language.text(copied ? "browser.target_copied" : "browser.target_copy"),
+                            systemImage: copied ? "checkmark" : "doc.on.doc"
+                        )
+                    }
+                    .accessibilityLabel(language.text("browser.target_copy"))
+                }
+            }
+        }
+    }
+
+    private func detail(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.subheadline.monospaced())
+                .textSelection(.enabled)
+        }
+        .padding(.vertical, 3)
+    }
 }
 
 private enum FileNamePromptAction {

@@ -1,3 +1,11 @@
+"browser.target_information" = "Target Information";
+"browser.target_bundle_id" = "Bundle ID";
+"browser.target_relative_path" = "Relative Path";
+"browser.target_filename" = "Filename";
+"browser.target_size" = "Size";
+"browser.target_copy" = "Copy";
+"browser.target_copied" = "Copied";
+"browser.target_information_footer" = "Diagnostic information only. No file is changed.";
 "app.subtitle" = "MobileGestalt editor";
 "app.capability_editor" = "MobileGestalt capability editor";
 "common.close" = "Close";

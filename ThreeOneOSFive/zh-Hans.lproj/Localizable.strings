@@ -1,3 +1,11 @@
+"browser.target_information" = "目标信息";
+"browser.target_bundle_id" = "Bundle ID";
+"browser.target_relative_path" = "相对路径";
+"browser.target_filename" = "文件名";
+"browser.target_size" = "大小";
+"browser.target_copy" = "复制";
+"browser.target_copied" = "已复制";
+"browser.target_information_footer" = "仅供诊断；不会更改任何文件。";
 "app.subtitle" = "MobileGestalt 编辑器";
 "app.capability_editor" = "MobileGestalt 功能编辑器";
 "common.close" = "关闭";
