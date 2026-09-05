@@ -243,7 +243,7 @@ private struct InjectFeaturesView: View {
             return
         }
         guard !item.isLocked, let project = item.project else {
-            if item.isOfficialPreset, preset == .fps144 {
+            if item.isOfficialPreset, preset == .fps144 || preset == .headshot {
                 pendingAutoApplyFor = preset.id
                 store.requestUnlock(for: item) { [self] packageID, success in
                     guard packageID == pendingAutoApplyFor,

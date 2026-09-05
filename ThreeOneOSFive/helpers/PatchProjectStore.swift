@@ -39,10 +39,24 @@ final class PatchProjectStore: ObservableObject {
         uuidString: "0856F902-5DD8-4721-A5E5-771F1D3EFA0B"
     )!
     private static let autoUnlockableOfficialPassword = "zn"
+    private static let autoUnlockablePescocoPackageID = UUID(
+        uuidString: "5E07EA32-72BC-441D-94FE-3050EB124150"
+    )!
+    private static let autoUnlockablePescocoPassword = "EHC XITS"
+
+    private static func autoUnlockablePassword(for item: PatchLibraryItem) -> String? {
+        guard item.isOfficialPreset else { return nil }
+        if item.summary.packageID == autoUnlockableOfficialPackageID {
+            return autoUnlockableOfficialPassword
+        }
+        if item.summary.packageID == autoUnlockablePescocoPackageID {
+            return autoUnlockablePescocoPassword
+        }
+        return nil
+    }
 
     private static func autoUnlockable(item: PatchLibraryItem) -> Bool {
-        item.isOfficialPreset
-            && item.summary.packageID == autoUnlockableOfficialPackageID
+        autoUnlockablePassword(for: item) != nil
     }
 
     private var pendingUnlock: PendingUnlock?
@@ -192,8 +206,8 @@ final class PatchProjectStore: ObservableObject {
                 existingURL: item.packageURL,
                 isOfficialPreset: item.isOfficialPreset
             )
-            if Self.autoUnlockable(item: item) {
-                unlockOfficial144()
+            if let password = Self.autoUnlockablePassword(for: item) {
+                unlockOfficial(password: password)
                 return
             }
             passwordRequest = PatchPasswordRequest(summary: item.summary)
@@ -208,11 +222,9 @@ final class PatchProjectStore: ObservableObject {
         performUnlock(password: password)
     }
 
-    func unlockOfficial144() {
-        guard pendingUnlock?.isOfficialPreset == true,
-              pendingUnlock?.summary.packageID == Self.autoUnlockableOfficialPackageID,
-              !isBusy else { return }
-        performUnlock(password: Self.autoUnlockableOfficialPassword)
+    private func unlockOfficial(password: String) {
+        guard pendingUnlock?.isOfficialPreset == true, !isBusy else { return }
+        performUnlock(password: password)
     }
 
     private func performUnlock(password: String) {
