@@ -9,128 +9,90 @@ private enum PatchPackagePickerPolicy {
 }
 
 struct PatchProjectsView: View {
-    @Environment(\.appLanguage) private var language
-    @EnvironmentObject private var draftCoordinator: PatchDraftCoordinator
     @StateObject private var store = PatchProjectStore()
-    @State private var showCreate = false
-    @State private var showImporter = false
-    @State private var searchText = ""
 
-    private var filteredItems: [PatchLibraryItem] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return store.items }
-        return store.items.filter { item in
-            if item.packageURL.lastPathComponent.localizedCaseInsensitiveContains(query) {
-                return true
+    var body: some View {
+        InjectFeaturesView(store: store)
+    }
+}
+
+private struct InjectFeaturesView: View {
+    private enum Preset: CaseIterable, Identifiable {
+        case headshot
+        case fps144
+
+        var id: UUID {
+            switch self {
+            case .headshot: return UUID(uuidString: "5E07EA32-72BC-441D-94FE-3050EB124150")!
+            case .fps144: return UUID(uuidString: "0856F902-5DD8-4721-A5E5-771F1D3EFA0")!
             }
-            guard let project = item.project else { return false }
-            return project.name.localizedCaseInsensitiveContains(query)
-                || project.allBundleIdentifiers.contains {
-                    $0.localizedCaseInsensitiveContains(query)
-                }
-                || project.directories.contains {
-                    $0.relativePath.localizedCaseInsensitiveContains(query)
-                }
-                || project.rules.contains {
-                    $0.relativePath.localizedCaseInsensitiveContains(query)
-                        || $0.replacementFilename.localizedCaseInsensitiveContains(query)
-                }
+        }
+
+        var title: String {
+            switch self {
+            case .headshot: return "HS PESCOÇO"
+            case .fps144: return "144 FPS"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .headshot: return "scope"
+            case .fps144: return "speedometer"
+            }
         }
     }
 
-    init() {
-#if targetEnvironment(simulator)
-        _showCreate = State(
-            initialValue: ProcessInfo.processInfo.arguments.contains("--simulate-patch-editor")
-        )
-#endif
+    private enum FeatureState: Equatable {
+        case unknown
+        case inactive
+        case active(PatchTransactionReceipt)
+        case working(isOn: Bool)
+
+        var isOn: Bool {
+            if case .active = self { return true }
+            if case .working(let isOn) = self { return isOn }
+            return false
+        }
+
+        var isWorking: Bool {
+            if case .working = self { return true }
+            return false
+        }
     }
+
+    @Environment(\.appLanguage) private var language
+    @ObservedObject var store: PatchProjectStore
+    @State private var states: [UUID: FeatureState] = [:]
+    @State private var actionAlert: PatchStoreAlert?
+    @State private var isPatchOperationInFlight = false
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                AppSearchField(
-                    text: $searchText,
-                    prompt: language.text("patch.search"),
-                    clearLabel: language.text("common.clear")
-                )
-                Divider()
-                List {
-                    if store.items.isEmpty && !store.isBusy {
-                        emptyState
-                            .listRowSeparator(.hidden)
-                    } else if filteredItems.isEmpty && !store.isBusy {
-                        searchEmptyState
-                            .listRowSeparator(.hidden)
-                    } else {
-                        ForEach(filteredItems) { item in
-                            itemRow(item)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    header
+                    featureSection("FUNÇÕES DE AIMBOT") {
+                        ForEach(Preset.allCases) { preset in
+                            presetRow(preset)
                         }
                     }
+                    featureSection("FUNÇÕES HOLOGRAMA") {
+                        unavailableRow(title: "HOLOGRAMA ARMAS", symbol: "cube.transparent")
+                    }
+                    featureSection("TEXTURAS") {
+                        unavailableRow(title: "MANDELA", symbol: "person.crop.square")
+                        unavailableRow(title: "APELAPATO", symbol: "person.crop.square")
+                        unavailableRow(title: "RUOK", symbol: "person.crop.square")
+                        unavailableRow(title: "CRIA", symbol: "person.crop.square")
+                    }
                 }
-                .listStyle(.insetGrouped)
+                .padding(.horizontal, AppTheme.pageInset)
+                .padding(.vertical, 20)
             }
-            .navigationTitle(language.text("patch.title"))
+            .background(Color.black.ignoresSafeArea())
+            .navigationTitle("INJETAR")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Menu {
-                        Button {
-                            showCreate = true
-                        } label: {
-                            Label(language.text("patch.new"), systemImage: "doc.badge.plus")
-                        }
-                        Button {
-                            showImporter = true
-                        } label: {
-                            Label(language.text("patch.import"), systemImage: "square.and.arrow.down")
-                        }
-                    } label: {
-                        if store.isBusy {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "plus")
-                        }
-                    }
-                    .disabled(store.isBusy)
-                    .accessibilityLabel(language.text("patch.add"))
-                }
-            }
-            .sheet(isPresented: $showImporter) {
-                FileDocumentPicker(
-                    allowedContentTypes: PatchPackagePickerPolicy.allowedContentTypes,
-                    copiesSelectedDocument: PatchPackagePickerPolicy.copiesSelectedDocument,
-                    allowsMultipleSelection: false,
-                    onSelection: { result in
-                        showImporter = false
-                        if case .success(let urls) = result, let url = urls.first {
-                            store.importPackage(at: url)
-                        }
-                    },
-                    onCancel: {
-                        showImporter = false
-                    }
-                )
-                .ignoresSafeArea()
-            }
-            .sheet(isPresented: $showCreate) {
-                PatchProjectEditorView(
-                    existingProject: nil,
-                    passwordIsProtected: false
-                ) { project, password in
-                    store.create(project: project, password: password)
-                }
-            }
-            .sheet(item: $draftCoordinator.request) { request in
-                PatchProjectEditorView(
-                    existingProject: nil,
-                    passwordIsProtected: false,
-                    initialDraft: request.draft
-                ) { project, password in
-                    store.create(project: project, password: password)
-                    draftCoordinator.clear()
-                }
-            }
             .sheet(item: $store.passwordRequest, onDismiss: store.cancelUnlock) { _ in
                 PatchUnlockView(store: store)
             }
@@ -141,79 +103,207 @@ struct PatchProjectsView: View {
                     dismissButton: .default(Text(language.text("common.ok")))
                 )
             }
-            .onAppear(perform: consumeExternalImport)
-            .onChange(of: draftCoordinator.importRequest?.id) { _ in
-                consumeExternalImport()
+            .alert(item: $actionAlert) { alert in
+                Alert(
+                    title: Text(language.text(alert.titleKey)),
+                    message: Text(alert.message(language: language)),
+                    dismissButton: .default(Text(language.text("common.ok")))
+                )
             }
+            .onAppear { resetToUnknown() }
         }
     }
 
-    private func consumeExternalImport() {
-        guard let request = draftCoordinator.importRequest else { return }
-        draftCoordinator.clearImport()
-        store.importPackage(from: request.source)
-    }
-
-    @ViewBuilder
-    private func itemRow(_ item: PatchLibraryItem) -> some View {
-        Group {
-            if item.isLocked {
-                Button { store.requestUnlock(for: item) } label: {
-                    PatchProjectRow(item: item, language: language)
-                }
-                .buttonStyle(.plain)
-            } else {
-                NavigationLink {
-                    PatchProjectDetailView(store: store, projectID: item.id)
-                } label: {
-                    PatchProjectRow(item: item, language: language)
-                }
-            }
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            if !item.isOfficialPreset {
-                Button(role: .destructive) {
-                    store.delete(item)
-                } label: {
-                    Label(language.text("patch.delete"), systemImage: "trash")
-                }
-            }
-        }
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "shippingbox")
-                .font(.system(size: AppTheme.emptyIconSize, weight: .light))
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("RECURSOS")
+                .font(.caption.weight(.bold))
+                .tracking(1.4)
                 .foregroundStyle(AppTheme.accent)
-            Text(language.text("patch.empty_title"))
-                .font(.headline)
-            Text(language.text("patch.empty_message"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button(language.text("patch.new")) { showCreate = true }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+            Text("Controle seus recursos")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 64)
     }
 
-    private var searchEmptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: AppTheme.emptyIconSize, weight: .light))
+    private func featureSection<Content: View>(
+        _ title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.caption.weight(.bold))
+                .tracking(0.8)
                 .foregroundStyle(.secondary)
-            Text(language.text("patch.search_empty"))
-                .font(.headline)
-            Text(language.text("patch.search_empty_message"))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+                .padding(.horizontal, 4)
+            VStack(spacing: 1) {
+                content()
+            }
+            .background(Color.white.opacity(0.075), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 64)
+    }
+
+    private func presetRow(_ preset: Preset) -> some View {
+        let state = states[preset.id] ?? .unknown
+        return HStack(spacing: 12) {
+            AppRowIcon(systemName: preset.symbol, tint: AppTheme.accent, frameSize: 34)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(preset.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                statusText(for: state)
+            }
+            Spacer(minLength: 12)
+            if state.isWorking {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(AppTheme.accent)
+            }
+            Toggle("", isOn: toggleBinding(for: preset))
+                .labelsHidden()
+                .disabled(state.isWorking || isPatchOperationInFlight || store.isBusy)
+                .accessibilityLabel(preset.title)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+    }
+
+    private func statusText(for state: FeatureState) -> some View {
+        Group {
+            switch state {
+            case .unknown:
+                Label("Estado não verificado", systemImage: "questionmark.circle")
+            case .inactive:
+                Text("Desativado")
+            case .active:
+                Text("Ativado nesta sessão")
+            case .working(let isOn):
+                Text(isOn ? "Aplicando…" : "Restaurando…")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(state.isOn ? AppTheme.accent : .secondary)
+    }
+
+    private func unavailableRow(title: String, symbol: String) -> some View {
+        HStack(spacing: 12) {
+            AppRowIcon(systemName: symbol, tint: .secondary, frameSize: 34)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.72))
+                Text("Em configuração")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 12)
+            Toggle("", isOn: .constant(false))
+                .labelsHidden()
+                .disabled(true)
+                .accessibilityLabel("\(title), Em configuração")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .opacity(0.78)
+    }
+
+    private func toggleBinding(for preset: Preset) -> Binding<Bool> {
+        Binding(
+            get: { (states[preset.id] ?? .unknown).isOn },
+            set: { requestedOn in
+                performToggle(for: preset, requestedOn: requestedOn)
+            }
+        )
+    }
+
+    private func performToggle(for preset: Preset, requestedOn: Bool) {
+        let current = states[preset.id] ?? .unknown
+        guard !current.isWorking, !isPatchOperationInFlight, !store.isBusy else { return }
+
+        if requestedOn {
+            apply(preset)
+        } else if case .active(let receipt) = current {
+            restore(preset, receipt: receipt)
+        }
+    }
+
+    private func apply(_ preset: Preset) {
+        guard let item = store.items.first(where: { $0.id == preset.id }) else {
+            actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: "patch.error.invalid_project")
+            return
+        }
+        guard !item.isLocked, let project = item.project else {
+            store.requestUnlock(for: item)
+            return
+        }
+
+        states[preset.id] = .working(isOn: true)
+        isPatchOperationInFlight = true
+        Task.detached(priority: .userInitiated) {
+            do {
+                let receipt = try DevicePatchService.apply(project: project)
+                await MainActor.run {
+                    states[preset.id] = .active(receipt)
+                    isPatchOperationInFlight = false
+                }
+            } catch let error as PatchPackageError {
+                await MainActor.run {
+                    states[preset.id] = .unknown
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(
+                        titleKey: "common.failed",
+                        messageKey: error.localizationKey,
+                        messageArgument: error.localizationArgument
+                    )
+                }
+            } catch {
+                await MainActor.run {
+                    states[preset.id] = .unknown
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: "patch.error.apply")
+                }
+            }
+        }
+    }
+
+    private func restore(_ preset: Preset, receipt: PatchTransactionReceipt) {
+        states[preset.id] = .working(isOn: false)
+        isPatchOperationInFlight = true
+        Task.detached(priority: .userInitiated) {
+            do {
+                try DevicePatchService.restore(receipt: receipt)
+                await MainActor.run {
+                    states[preset.id] = .inactive
+                    isPatchOperationInFlight = false
+                }
+            } catch let error as PatchPackageError {
+                await MainActor.run {
+                    states[preset.id] = .active(receipt)
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(
+                        titleKey: "common.failed",
+                        messageKey: error.localizationKey,
+                        messageArgument: error.localizationArgument
+                    )
+                }
+            } catch {
+                await MainActor.run {
+                    states[preset.id] = .active(receipt)
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: "patch.error.restore")
+                }
+            }
+        }
+    }
+
+    private func resetToUnknown() {
+        for preset in Preset.allCases where states[preset.id] == nil {
+            states[preset.id] = .unknown
+        }
     }
 }
 
