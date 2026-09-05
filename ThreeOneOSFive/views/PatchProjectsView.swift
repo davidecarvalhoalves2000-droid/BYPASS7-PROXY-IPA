@@ -17,6 +17,18 @@ struct PatchProjectsView: View {
 }
 
 private struct InjectFeaturesView: View {
+    private enum GameEdition: Equatable {
+        case max
+        case normal
+
+        var label: String {
+            switch self {
+            case .max: return "MAX"
+            case .normal: return "NORMAL"
+            }
+        }
+    }
+
     private enum Preset: CaseIterable, Identifiable {
         case headshot
         case saci
@@ -48,6 +60,13 @@ private struct InjectFeaturesView: View {
             case .headshot: return "scope"
             case .saci: return "leaf"
             case .fps144: return "speedometer"
+            }
+        }
+
+        var edition: GameEdition {
+            switch self {
+            case .headshot: return .max
+            case .saci, .fps144: return .normal
             }
         }
     }
@@ -85,6 +104,8 @@ private struct InjectFeaturesView: View {
             case .cria: return "CRIA"
             }
         }
+
+        var edition: GameEdition { .normal }
 
         private var resourceName: String {
             switch self {
@@ -271,9 +292,7 @@ private struct InjectFeaturesView: View {
         return HStack(spacing: 12) {
             AppRowIcon(systemName: preset.symbol, tint: AppTheme.accent, frameSize: 34)
             VStack(alignment: .leading, spacing: 3) {
-                Text(preset.title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.white)
+                titleWithEdition(preset.title, edition: preset.edition)
                 statusText(for: state)
             }
             Spacer(minLength: 12)
@@ -296,9 +315,7 @@ private struct InjectFeaturesView: View {
         return HStack(spacing: 12) {
             AppRowIcon(systemName: "person.crop.square", tint: AppTheme.accent, frameSize: 34)
             VStack(alignment: .leading, spacing: 3) {
-                Text(texture.title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.white)
+                titleWithEdition(texture.title, edition: texture.edition)
                 statusText(for: state)
             }
             Spacer(minLength: 12)
@@ -314,6 +331,27 @@ private struct InjectFeaturesView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 13)
+    }
+
+    private func titleWithEdition(_ title: String, edition: GameEdition) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+
+            Text(edition.label)
+                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                .tracking(0.35)
+                .foregroundStyle(edition == .max ? AppTheme.accent : Color.secondary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(
+                    edition == .max ? AppTheme.accent.opacity(0.16) : Color.white.opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                )
+                .fixedSize()
+        }
     }
 
     private func statusText(for state: FeatureState) -> some View {
