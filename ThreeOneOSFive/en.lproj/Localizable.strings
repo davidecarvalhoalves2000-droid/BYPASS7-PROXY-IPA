@@ -7,6 +7,9 @@
 "browser.target_copied" = "Copied";
 "browser.target_information_footer" = "Diagnostic information only. No file is changed.";
 "app.subtitle" = "MobileGestalt editor";
+"texture.error.resource_unavailable" = "The bundled texture resource is unavailable.";
+"texture.error.target_missing" = "The confirmed texture target does not exist in this app container. No files were changed.";
+"texture.error.target_unavailable" = "The confirmed texture target is not a regular file. No files were changed.";
 "app.capability_editor" = "MobileGestalt capability editor";
 "common.close" = "Close";
 "common.done" = "Done";

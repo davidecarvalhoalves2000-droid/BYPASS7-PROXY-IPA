@@ -7,6 +7,9 @@
 "browser.target_copied" = "已复制";
 "browser.target_information_footer" = "仅供诊断；不会更改任何文件。";
 "app.subtitle" = "MobileGestalt 编辑器";
+"texture.error.resource_unavailable" = "内置纹理资源不可用。";
+"texture.error.target_missing" = "此应用容器中不存在已确认的纹理目标。未更改任何文件。";
+"texture.error.target_unavailable" = "已确认的纹理目标不是常规文件。未更改任何文件。";
 "app.capability_editor" = "MobileGestalt 功能编辑器";
 "common.close" = "关闭";
 "common.done" = "完成";

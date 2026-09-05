@@ -52,6 +52,116 @@ private struct InjectFeaturesView: View {
         }
     }
 
+    private enum TexturePreset: CaseIterable, Identifiable {
+        case mandela
+        case apelapato
+        case ruok
+        case cria
+
+        private static let targetBundleID = "com.dts.freefireth"
+        private static let targetRelativePath =
+            "Documents/contentcache/Optional/ios/gameassetbundles/optionalab_avatar_66.DfUs7MzeaoXWJ4jW"
+        private static let replacementFilename = "optionalab_avatar_66.DfUs7MzeaoXWJ4jW"
+
+        var id: UUID {
+            let identifier: String
+            switch self {
+            case .mandela: identifier = "F3620E53-5B72-4734-BFF8-15A76B761601"
+            case .apelapato: identifier = "0CB74A2A-4B87-4787-861A-5B8ED1D35802"
+            case .ruok: identifier = "E51D169E-0967-40D5-ACB0-BBFBDE88E803"
+            case .cria: identifier = "A177DFD5-31A6-4B17-9D16-963A80D2A104"
+            }
+            guard let id = UUID(uuidString: identifier) else {
+                preconditionFailure("Invalid bundled texture ID: \(identifier)")
+            }
+            return id
+        }
+
+        var title: String {
+            switch self {
+            case .mandela: return "MANDELA"
+            case .apelapato: return "APELAPATO"
+            case .ruok: return "RUOK"
+            case .cria: return "CRIA"
+            }
+        }
+
+        private var resourceName: String {
+            switch self {
+            case .mandela: return "mandela_avatar_66.DfUs7MzeaoXWJ4jW"
+            case .apelapato: return "apelapato_avatar_66.DfUs7MzeaoXWJ4jW"
+            case .ruok: return "rouk_avatar_66.DfUs7MzeaoXWJ4jW"
+            case .cria: return "cria_avatar_66.DfUs7MzeaoXWJ4jW"
+            }
+        }
+
+        func project() throws -> PatchProject {
+            guard let url = Bundle.main.url(forResource: resourceName, withExtension: nil) else {
+                throw TextureApplicationError.resourceUnavailable
+            }
+            let replacementData: Data
+            do {
+                replacementData = try Data(contentsOf: url, options: .mappedIfSafe)
+            } catch {
+                throw TextureApplicationError.resourceUnavailable
+            }
+            try verifyTargetExists()
+            return PatchProject(
+                id: id,
+                name: title,
+                bundleIdentifiers: [Self.targetBundleID],
+                rules: [PatchRule(
+                    id: id,
+                    bundleID: Self.targetBundleID,
+                    relativePath: Self.targetRelativePath,
+                    replacementFilename: Self.replacementFilename,
+                    replacementData: replacementData
+                )]
+            )
+        }
+
+        private func verifyTargetExists() throws {
+            guard let containerPath = ContainerStore.resolveAppContainerPath(bundleID: Self.targetBundleID),
+                  ContainerStore.isApplicationContainerPath(containerPath) else {
+                throw PatchPackageError.targetAppUnavailable(Self.targetBundleID)
+            }
+            let containerRoot = PatchPathValidator.canonicalFileURL(
+                URL(fileURLWithPath: containerPath, isDirectory: true)
+            )
+            let target = try PatchPathValidator.resolveTargetURL(
+                bundleID: Self.targetBundleID,
+                relativePath: Self.targetRelativePath,
+                containerRoot: containerRoot
+            )
+            guard FileManager.default.fileExists(atPath: target.path) else {
+                throw TextureApplicationError.targetMissing
+            }
+            let values: URLResourceValues
+            do {
+                values = try target.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            } catch {
+                throw TextureApplicationError.targetUnavailable
+            }
+            guard values.isDirectory != true, values.isSymbolicLink != true else {
+                throw TextureApplicationError.targetUnavailable
+            }
+        }
+    }
+
+    private enum TextureApplicationError: Error {
+        case resourceUnavailable
+        case targetMissing
+        case targetUnavailable
+
+        var messageKey: String {
+            switch self {
+            case .resourceUnavailable: return "texture.error.resource_unavailable"
+            case .targetMissing: return "texture.error.target_missing"
+            case .targetUnavailable: return "texture.error.target_unavailable"
+            }
+        }
+    }
+
     private enum FeatureState: Equatable {
         case unknown
         case inactive
@@ -91,10 +201,9 @@ private struct InjectFeaturesView: View {
                         unavailableRow(title: "HOLOGRAMA ARMAS", symbol: "cube.transparent")
                     }
                     featureSection("TEXTURAS") {
-                        unavailableRow(title: "MANDELA", symbol: "person.crop.square")
-                        unavailableRow(title: "APELAPATO", symbol: "person.crop.square")
-                        unavailableRow(title: "RUOK", symbol: "person.crop.square")
-                        unavailableRow(title: "CRIA", symbol: "person.crop.square")
+                        ForEach(TexturePreset.allCases) { texture in
+                            textureRow(texture)
+                        }
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
@@ -182,6 +291,31 @@ private struct InjectFeaturesView: View {
         .padding(.vertical, 13)
     }
 
+    private func textureRow(_ texture: TexturePreset) -> some View {
+        let state = states[texture.id] ?? .unknown
+        return HStack(spacing: 12) {
+            AppRowIcon(systemName: "person.crop.square", tint: AppTheme.accent, frameSize: 34)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(texture.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                statusText(for: state)
+            }
+            Spacer(minLength: 12)
+            if state.isWorking {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(AppTheme.accent)
+            }
+            Toggle("", isOn: textureToggleBinding(for: texture))
+                .labelsHidden()
+                .disabled(state.isWorking || isPatchOperationInFlight || store.isBusy)
+                .accessibilityLabel(texture.title)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+    }
+
     private func statusText(for state: FeatureState) -> some View {
         Group {
             switch state {
@@ -241,6 +375,41 @@ private struct InjectFeaturesView: View {
         }
     }
 
+    private func textureToggleBinding(for texture: TexturePreset) -> Binding<Bool> {
+        Binding(
+            get: { (states[texture.id] ?? .unknown).isOn },
+            set: { requestedOn in
+                performTextureToggle(for: texture, requestedOn: requestedOn)
+            }
+        )
+    }
+
+    private func performTextureToggle(for texture: TexturePreset, requestedOn: Bool) {
+        let current = states[texture.id] ?? .unknown
+        guard !current.isWorking, !isPatchOperationInFlight, !store.isBusy else { return }
+
+        if requestedOn {
+            if let active = activeTexture(excluding: texture) {
+                replaceTexture(active.texture, receipt: active.receipt, with: texture)
+            } else {
+                apply(texture)
+            }
+        } else if case .active(let receipt) = current {
+            restore(texture, receipt: receipt)
+        }
+    }
+
+    private func activeTexture(
+        excluding requested: TexturePreset
+    ) -> (texture: TexturePreset, receipt: PatchTransactionReceipt)? {
+        for texture in TexturePreset.allCases where texture != requested {
+            if case .active(let receipt) = states[texture.id] ?? .unknown {
+                return (texture, receipt)
+            }
+        }
+        return nil
+    }
+
     private func apply(_ preset: Preset) {
         guard let item = store.items.first(where: { $0.id == preset.id }) else {
             actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: "patch.error.invalid_project")
@@ -298,6 +467,90 @@ private struct InjectFeaturesView: View {
         }
     }
 
+    private func apply(_ texture: TexturePreset) {
+        states[texture.id] = .working(isOn: true)
+        isPatchOperationInFlight = true
+        Task.detached(priority: .userInitiated) {
+            do {
+                let receipt = try DevicePatchService.apply(project: texture.project())
+                await MainActor.run {
+                    states[texture.id] = .active(receipt)
+                    isPatchOperationInFlight = false
+                }
+            } catch let error as TextureApplicationError {
+                await MainActor.run {
+                    states[texture.id] = .unknown
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: error.messageKey)
+                }
+            } catch let error as PatchPackageError {
+                await MainActor.run {
+                    states[texture.id] = .unknown
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(
+                        titleKey: "common.failed",
+                        messageKey: error.localizationKey,
+                        messageArgument: error.localizationArgument
+                    )
+                }
+            } catch {
+                await MainActor.run {
+                    states[texture.id] = .unknown
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: "patch.error.apply")
+                }
+            }
+        }
+    }
+
+    private func replaceTexture(
+        _ previous: TexturePreset,
+        receipt: PatchTransactionReceipt,
+        with next: TexturePreset
+    ) {
+        states[previous.id] = .working(isOn: false)
+        states[next.id] = .working(isOn: true)
+        isPatchOperationInFlight = true
+        Task.detached(priority: .userInitiated) {
+            var restoredPrevious = false
+            do {
+                try DevicePatchService.restore(receipt: receipt)
+                restoredPrevious = true
+                let nextReceipt = try DevicePatchService.apply(project: next.project())
+                await MainActor.run {
+                    states[previous.id] = .unknown
+                    states[next.id] = .active(nextReceipt)
+                    isPatchOperationInFlight = false
+                }
+            } catch let error as TextureApplicationError {
+                await MainActor.run {
+                    states[previous.id] = restoredPrevious ? .unknown : .active(receipt)
+                    states[next.id] = .unknown
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: error.messageKey)
+                }
+            } catch let error as PatchPackageError {
+                await MainActor.run {
+                    states[previous.id] = restoredPrevious ? .unknown : .active(receipt)
+                    states[next.id] = .unknown
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(
+                        titleKey: "common.failed",
+                        messageKey: error.localizationKey,
+                        messageArgument: error.localizationArgument
+                    )
+                }
+            } catch {
+                await MainActor.run {
+                    states[previous.id] = restoredPrevious ? .unknown : .active(receipt)
+                    states[next.id] = .unknown
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: "patch.error.apply")
+                }
+            }
+        }
+    }
+
     private func restore(_ preset: Preset, receipt: PatchTransactionReceipt) {
         states[preset.id] = .working(isOn: false)
         isPatchOperationInFlight = true
@@ -328,9 +581,42 @@ private struct InjectFeaturesView: View {
         }
     }
 
+    private func restore(_ texture: TexturePreset, receipt: PatchTransactionReceipt) {
+        states[texture.id] = .working(isOn: false)
+        isPatchOperationInFlight = true
+        Task.detached(priority: .userInitiated) {
+            do {
+                try DevicePatchService.restore(receipt: receipt)
+                await MainActor.run {
+                    states[texture.id] = .unknown
+                    isPatchOperationInFlight = false
+                }
+            } catch let error as PatchPackageError {
+                await MainActor.run {
+                    states[texture.id] = .active(receipt)
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(
+                        titleKey: "common.failed",
+                        messageKey: error.localizationKey,
+                        messageArgument: error.localizationArgument
+                    )
+                }
+            } catch {
+                await MainActor.run {
+                    states[texture.id] = .active(receipt)
+                    isPatchOperationInFlight = false
+                    actionAlert = PatchStoreAlert(titleKey: "common.failed", messageKey: "patch.error.restore")
+                }
+            }
+        }
+    }
+
     private func resetToUnknown() {
         for preset in Preset.allCases where states[preset.id] == nil {
             states[preset.id] = .unknown
+        }
+        for texture in TexturePreset.allCases where states[texture.id] == nil {
+            states[texture.id] = .unknown
         }
     }
 }

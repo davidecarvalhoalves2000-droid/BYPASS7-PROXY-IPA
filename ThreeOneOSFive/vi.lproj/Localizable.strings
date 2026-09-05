@@ -7,6 +7,9 @@
 "browser.target_copied" = "Đã sao chép";
 "browser.target_information_footer" = "Chỉ dùng để chẩn đoán. Không có tệp nào bị thay đổi.";
 "app.subtitle" = "Trình chỉnh sửa MobileGestalt";
+"texture.error.resource_unavailable" = "Tài nguyên texture đi kèm không khả dụng.";
+"texture.error.target_missing" = "Mục tiêu texture đã xác nhận không tồn tại trong container ứng dụng này. Không có tệp nào bị thay đổi.";
+"texture.error.target_unavailable" = "Mục tiêu texture đã xác nhận không phải là tệp thông thường. Không có tệp nào bị thay đổi.";
 "app.capability_editor" = "Trình chỉnh sửa tính năng MobileGestalt";
 "common.close" = "Đóng";
 "common.done" = "Xong";
