@@ -3,12 +3,15 @@ import UIKit
 
 @main
 struct ThreeOneOSFiveApp: App {
+    private static let licenseRevalidationInterval: TimeInterval = 5 * 60
+
     @StateObject private var authViewModel = AuthenticationViewModel()
     @StateObject private var appState = AppState()
     @StateObject private var patchDraftCoordinator = PatchDraftCoordinator()
     @StateObject private var fileOperationCoordinator = FileOperationCoordinator()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @State private var updateOffer: AppUpdateChecker.Offer?
+    @State private var licenseRevalidationTimer: Timer?
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -48,19 +51,52 @@ struct ThreeOneOSFiveApp: App {
                     )
                 }
                 .onChange(of: authViewModel.isAuthenticated) { isAuthenticated in
-                    guard isAuthenticated else { return }
+                    guard isAuthenticated else {
+                        stopLicenseRevalidationTimer()
+                        return
+                    }
                     appState.detectSupport()
                     checkForUpdate()
+                    if scenePhase == .active {
+                        startLicenseRevalidationTimer()
+                    }
                 }
                 .onChange(of: scenePhase) { phase in
-                    guard phase == .active, authViewModel.isAuthenticated else { return }
+                    guard phase == .active, authViewModel.isAuthenticated else {
+                        stopLicenseRevalidationTimer()
+                        return
+                    }
                     appState.detectSupport()
                     authViewModel.revalidateInBackground()
+                    startLicenseRevalidationTimer()
                 }
                 .onOpenURL { url in
                     patchDraftCoordinator.presentImport(url)
                 }
         }
+    }
+
+    private func startLicenseRevalidationTimer() {
+        guard authViewModel.isAuthenticated,
+              licenseRevalidationTimer == nil else {
+            return
+        }
+
+        let viewModel = authViewModel
+        let timer = Timer(
+            timeInterval: Self.licenseRevalidationInterval,
+            repeats: true
+        ) { [weak viewModel] _ in
+            guard let viewModel, viewModel.isAuthenticated else { return }
+            viewModel.revalidateInBackground()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        licenseRevalidationTimer = timer
+    }
+
+    private func stopLicenseRevalidationTimer() {
+        licenseRevalidationTimer?.invalidate()
+        licenseRevalidationTimer = nil
     }
 }
 
