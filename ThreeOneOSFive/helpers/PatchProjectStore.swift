@@ -32,6 +32,7 @@ final class PatchProjectStore: ObservableObject {
         let data: Data
         let summary: PatchPackageSummary
         let existingURL: URL?
+        let isOfficialPreset: Bool
     }
 
     private var pendingUnlock: PendingUnlock?
@@ -64,6 +65,7 @@ final class PatchProjectStore: ObservableObject {
 
     func update(project: PatchProject) {
         guard let item = items.first(where: { $0.id == project.id }),
+              !item.isOfficialPreset,
               let contentKey = item.contentKey else {
             present(.invalidProject)
             return
@@ -171,7 +173,12 @@ final class PatchProjectStore: ObservableObject {
         guard item.isLocked, !isBusy else { return }
         do {
             let data = try PatchProjectLibrary.readPackage(at: item.packageURL)
-            pendingUnlock = PendingUnlock(data: data, summary: item.summary, existingURL: item.packageURL)
+            pendingUnlock = PendingUnlock(
+                data: data,
+                summary: item.summary,
+                existingURL: item.packageURL,
+                isOfficialPreset: item.isOfficialPreset
+            )
             passwordRequest = PatchPasswordRequest(summary: item.summary)
         } catch let error as PatchPackageError {
             present(error)
@@ -188,16 +195,21 @@ final class PatchProjectStore: ObservableObject {
             do {
                 let decoded = try PatchPackageCodec.decode(pending.data, password: password)
                 try PatchKeyStore.store(decoded.contentKey, for: pending.summary)
-                do {
-                    try PatchProjectLibrary.installImportedPackage(
-                        data: pending.data,
-                        decoded: decoded,
-                        summary: pending.summary,
-                        existingURL: pending.existingURL
-                    )
-                } catch {
-                    try? PatchKeyStore.delete(for: pending.summary)
-                    throw error
+                if pending.isOfficialPreset {
+                    // Bundled presets live inside the read-only app bundle: remember the
+                    // content key, but never write the package or a workspace back to disk.
+                } else {
+                    do {
+                        try PatchProjectLibrary.installImportedPackage(
+                            data: pending.data,
+                            decoded: decoded,
+                            summary: pending.summary,
+                            existingURL: pending.existingURL
+                        )
+                    } catch {
+                        try? PatchKeyStore.delete(for: pending.summary)
+                        throw error
+                    }
                 }
                 await self?.clearPendingUnlock()
                 await self?.finishOperation(successMessageKey: "patch.unlocked_message")
@@ -219,6 +231,7 @@ final class PatchProjectStore: ObservableObject {
     }
 
     func delete(_ item: PatchLibraryItem) {
+        guard !item.isOfficialPreset else { return }
         do {
             try PatchProjectLibrary.delete(item)
             reload()

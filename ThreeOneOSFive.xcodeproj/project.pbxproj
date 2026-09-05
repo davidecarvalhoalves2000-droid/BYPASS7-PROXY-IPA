@@ -69,6 +69,9 @@
 		3105A234 /* AppDataBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A105; };
 		3105A228 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3105A120; };
 		3105A211 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3105A031; };
+		3105D100 /* 144FPS.@Bypass7proxy.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D102; };
+		3105D101 /* BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D103; };
+
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -152,6 +155,9 @@
 		3105A121 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		3105A122 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = vi; path = vi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		3105B123 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		3105D102 /* 144FPS.@Bypass7proxy.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "144FPS.@Bypass7proxy.3105"; sourceTree = "<group>"; };
+		3105D103 /* BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105"; sourceTree = "<group>"; };
+
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -187,6 +193,7 @@
 				3105A406 /* kexploit */,
 				3105A120 /* Localizable.strings */,
 				3105A031 /* Assets.xcassets */,
+				3105D104 /* Resources */,
 			);
 			path = ThreeOneOSFive;
 			sourceTree = "<group>";
@@ -297,6 +304,24 @@
 			path = kexploit;
 			sourceTree = "<group>";
 		};
+		3105D104 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				3105D105 /* OfficialPatches */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		3105D105 /* OfficialPatches */ = {
+			isa = PBXGroup;
+			children = (
+				3105D102 /* 144FPS.@Bypass7proxy.3105 */,
+				3105D103 /* BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105 */,
+			);
+			path = OfficialPatches;
+			sourceTree = "<group>";
+		};
+
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -354,6 +379,8 @@
 			files = (
 				3105A211,
 				3105A228,
+				3105D100,
+				3105D101,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

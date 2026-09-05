@@ -66,9 +66,6 @@ struct PatchProjectsView: View {
                         ForEach(filteredItems) { item in
                             itemRow(item)
                         }
-                        .onDelete { offsets in
-                            offsets.map { filteredItems[$0] }.forEach(store.delete)
-                        }
                     }
                 }
                 .listStyle(.insetGrouped)
@@ -159,16 +156,27 @@ struct PatchProjectsView: View {
 
     @ViewBuilder
     private func itemRow(_ item: PatchLibraryItem) -> some View {
-        if item.isLocked {
-            Button { store.requestUnlock(for: item) } label: {
-                PatchProjectRow(item: item, language: language)
+        Group {
+            if item.isLocked {
+                Button { store.requestUnlock(for: item) } label: {
+                    PatchProjectRow(item: item, language: language)
+                }
+                .buttonStyle(.plain)
+            } else {
+                NavigationLink {
+                    PatchProjectDetailView(store: store, projectID: item.id)
+                } label: {
+                    PatchProjectRow(item: item, language: language)
+                }
             }
-            .buttonStyle(.plain)
-        } else {
-            NavigationLink {
-                PatchProjectDetailView(store: store, projectID: item.id)
-            } label: {
-                PatchProjectRow(item: item, language: language)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            if !item.isOfficialPreset {
+                Button(role: .destructive) {
+                    store.delete(item)
+                } label: {
+                    Label(language.text("patch.delete"), systemImage: "trash")
+                }
             }
         }
     }
@@ -311,6 +319,10 @@ private struct PatchProjectDetailView: View {
         (item?.summary.schemaVersion ?? 1) >= 2
     }
 
+    private var isOfficialProject: Bool {
+        item?.isOfficialPreset ?? false
+    }
+
     var body: some View {
         List {
             if let item, let project = item.project {
@@ -353,20 +365,7 @@ private struct PatchProjectDetailView: View {
                 } else {
                     Section {
                         ForEach(project.rules) { rule in
-                            Button {
-                                editingRule = rule
-                            } label: {
-                                HStack(spacing: 10) {
-                                    ruleSummary(rule)
-                                    Spacer(minLength: 8)
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.tertiary)
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(language.text("patch.edit_rule_hint"))
+                            ruleRow(rule)
                         }
                     } header: {
                         Text(language.text("patch.rules"))
@@ -404,10 +403,12 @@ private struct PatchProjectDetailView: View {
                         .disabled(isWorking)
                     }
 
-                    Button(action: prepareExport) {
-                        actionLabel("patch.export", systemImage: "square.and.arrow.up")
+                    if !isOfficialProject {
+                        Button(action: prepareExport) {
+                            actionLabel("patch.export", systemImage: "square.and.arrow.up")
+                        }
+                        .disabled(isWorking)
                     }
-                    .disabled(isWorking)
                 } footer: {
                     Text(language.text("patch.apply_footer"))
                 }
@@ -420,7 +421,7 @@ private struct PatchProjectDetailView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if isWorking {
                     ProgressView()
-                } else if !isWorkspaceProject {
+                } else if !isWorkspaceProject && !isOfficialProject {
                     Button(language.text("patch.edit")) { showEditor = true }
                         .disabled(item?.project == nil)
                 }
@@ -475,6 +476,31 @@ private struct PatchProjectDetailView: View {
     private func actionLabel(_ key: String, systemImage: String) -> some View {
         Label(language.text(key), systemImage: systemImage)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func ruleRow(_ rule: PatchRule) -> some View {
+        if isOfficialProject {
+            HStack(spacing: 10) {
+                ruleSummary(rule)
+            }
+            .contentShape(Rectangle())
+        } else {
+            Button {
+                editingRule = rule
+            } label: {
+                HStack(spacing: 10) {
+                    ruleSummary(rule)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(language.text("patch.edit_rule_hint"))
+        }
     }
 
     private func ruleSummary(_ rule: PatchRule) -> some View {

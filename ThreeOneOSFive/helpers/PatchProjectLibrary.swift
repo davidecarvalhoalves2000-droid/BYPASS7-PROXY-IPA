@@ -5,6 +5,7 @@ struct PatchLibraryItem: Identifiable {
     var project: PatchProject?
     var contentKey: Data?
     var packageURL: URL
+    let isOfficialPreset: Bool
 
     var id: UUID { summary.packageID }
     var isLocked: Bool { project == nil }
@@ -39,47 +40,79 @@ enum PatchProjectLibrary {
     }
 
     static func load(fileManager: FileManager = .default) -> [PatchLibraryItem] {
+        var byID: [UUID: PatchLibraryItem] = [:]
+
+        for url in officialPresetPackageURLs() {
+            do {
+                let item = try makeItem(at: url, isOfficialPreset: true, fileManager: fileManager)
+                byID[item.id] = item
+            } catch {
+                log("patch: skipped invalid bundled preset \(url.lastPathComponent)")
+            }
+        }
+
         guard let root = try? packageRootURL(fileManager: fileManager),
               let urls = try? fileManager.contentsOfDirectory(
                 at: root,
                 includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey],
                 options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants]
-              ) else { return [] }
+              ) else {
+            return byID.values.sorted(by: librarySort)
+        }
 
-        var byID: [UUID: PatchLibraryItem] = [:]
         for url in urls where url.pathExtension.lowercased() == "3105" {
             do {
-                let data = try readPackage(at: url)
-                let summary = try PatchPackageCodec.inspect(data)
-                let decoded: DecodedPatchPackage?
-                if let contentKey = try PatchKeyStore.load(for: summary) {
-                    decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
-                } else if summary.isPasswordProtected {
-                    decoded = nil
-                } else {
-                    decoded = try PatchPackageCodec.decode(data, password: nil)
-                }
-                let item = PatchLibraryItem(
-                    summary: summary,
-                    project: decoded?.project,
-                    contentKey: decoded?.contentKey,
-                    packageURL: url
-                )
-                if summary.schemaVersion >= 2, let project = decoded?.project {
-                    do {
-                        _ = try PatchWorkspaceService.ensureWorkspace(for: project)
-                    } catch {
-                        log("patch: workspace unavailable for \(project.id.uuidString)")
-                    }
-                }
-                byID[summary.packageID] = item
+                let item = try makeItem(at: url, isOfficialPreset: false, fileManager: fileManager)
+                byID[item.id] = item
             } catch {
                 log("patch: skipped invalid local package \(url.lastPathComponent)")
             }
         }
-        return byID.values.sorted {
-            ($0.project?.updatedAt ?? .distantPast) > ($1.project?.updatedAt ?? .distantPast)
+        return byID.values.sorted(by: librarySort)
+    }
+
+    static func officialPresetPackageURLs() -> [URL] {
+        Bundle.main.urls(forResourcesWithExtension: "3105", subdirectory: nil)?
+            .sorted { $0.lastPathComponent < $1.lastPathComponent } ?? []
+    }
+
+    private static func makeItem(
+        at url: URL,
+        isOfficialPreset: Bool,
+        fileManager: FileManager
+    ) throws -> PatchLibraryItem {
+        let data = try readPackage(at: url)
+        let summary = try PatchPackageCodec.inspect(data)
+        let decoded: DecodedPatchPackage?
+        if let contentKey = try PatchKeyStore.load(for: summary) {
+            decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
+        } else if summary.isPasswordProtected {
+            decoded = nil
+        } else {
+            decoded = try PatchPackageCodec.decode(data, password: nil)
         }
+        let item = PatchLibraryItem(
+            summary: summary,
+            project: decoded?.project,
+            contentKey: decoded?.contentKey,
+            packageURL: url,
+            isOfficialPreset: isOfficialPreset
+        )
+        if summary.schemaVersion >= 2, let project = decoded?.project {
+            do {
+                _ = try PatchWorkspaceService.ensureWorkspace(for: project)
+            } catch {
+                log("patch: workspace unavailable for \(project.id.uuidString)")
+            }
+        }
+        return item
+    }
+
+    private static func librarySort(_ a: PatchLibraryItem, _ b: PatchLibraryItem) -> Bool {
+        if a.isOfficialPreset != b.isOfficialPreset {
+            return a.isOfficialPreset
+        }
+        return (a.project?.updatedAt ?? .distantPast) > (b.project?.updatedAt ?? .distantPast)
     }
 
     static func readPackage(at url: URL) throws -> Data {
@@ -157,6 +190,7 @@ enum PatchProjectLibrary {
     }
 
     static func delete(_ item: PatchLibraryItem, fileManager: FileManager = .default) throws {
+        guard !item.isOfficialPreset else { return }
         if fileManager.fileExists(atPath: item.packageURL.path) {
             try fileManager.removeItem(at: item.packageURL)
         }
