@@ -71,6 +71,10 @@
 		3105A211 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3105A031; };
 		3105D100 /* 144FPS.@Bypass7proxy.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D102; };
 		3105D101 /* BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D103; };
+		3105D110 /* mandela_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D120; };
+		3105D111 /* apelapato_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D121; };
+		3105D112 /* rouk_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D122; };
+		3105D113 /* cria_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D123; };
 
 /* End PBXBuildFile section */
 
@@ -157,6 +161,10 @@
 		3105B123 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		3105D102 /* 144FPS.@Bypass7proxy.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "144FPS.@Bypass7proxy.3105"; sourceTree = "<group>"; };
 		3105D103 /* BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105"; sourceTree = "<group>"; };
+		3105D120 /* mandela_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = mandela_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
+		3105D121 /* apelapato_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = apelapato_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
+		3105D122 /* rouk_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = rouk_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
+		3105D123 /* cria_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = cria_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
 
 /* End PBXFileReference section */
 
@@ -308,6 +316,7 @@
 			isa = PBXGroup;
 			children = (
 				3105D105 /* OfficialPatches */,
+				3105D106 /* OfficialTextures */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -319,6 +328,17 @@
 				3105D103 /* BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105 */,
 			);
 			path = OfficialPatches;
+			sourceTree = "<group>";
+		};
+		3105D106 /* OfficialTextures */ = {
+			isa = PBXGroup;
+			children = (
+				3105D120 /* mandela_avatar_66.DfUs7MzeaoXWJ4jW */,
+				3105D121 /* apelapato_avatar_66.DfUs7MzeaoXWJ4jW */,
+				3105D122 /* rouk_avatar_66.DfUs7MzeaoXWJ4jW */,
+				3105D123 /* cria_avatar_66.DfUs7MzeaoXWJ4jW */,
+			);
+			path = OfficialTextures;
 			sourceTree = "<group>";
 		};
 
@@ -381,6 +401,10 @@
 				3105A228,
 				3105D100,
 				3105D101,
+				3105D110,
+				3105D111,
+				3105D112,
+				3105D113,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
