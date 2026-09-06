@@ -71,8 +71,8 @@ jobs:
       - name: Validate display name and icon inside the bundle
         run: |
           APP_PATH="${{ steps.locate_app.outputs.APP_PATH }}"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP_PATH/Info.plist" | grep -qx "BYPASS7 PROXY" || {
-            echo "::error::CFBundleDisplayName is not BYPASS7 PROXY"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP_PATH/Info.plist" | grep -qx "VIVO" || {
+            echo "::error::CFBundleDisplayName is not VIVO"; exit 1; }
           test -f "$APP_PATH/AppIcon60x60@2x.png" || test -f "$(find "$APP_PATH" -name 'AppIcon*' | head -1)" || {
             echo "::error::AppIcon assets missing in bundle"; exit 1; }
 
