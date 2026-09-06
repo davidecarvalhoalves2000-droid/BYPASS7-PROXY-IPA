@@ -45,9 +45,7 @@ struct ThreeOneOSFiveApp: App {
                         primaryButton: .default(Text(language.text("update.agree"))) {
                             UIApplication.shared.open(offer.url)
                         },
-                        secondaryButton: .cancel(Text(language.text("update.dismiss"))) {
-                            AppUpdateChecker.dismiss(version: offer.version)
-                        }
+                        secondaryButton: .cancel(Text(language.text("update.dismiss")))
                     )
                 }
                 .onChange(of: authViewModel.isAuthenticated) { isAuthenticated in
@@ -56,7 +54,6 @@ struct ThreeOneOSFiveApp: App {
                         return
                     }
                     appState.detectSupport()
-                    checkForUpdate()
                     if scenePhase == .active {
                         startLicenseRevalidationTimer()
                     }
@@ -72,6 +69,9 @@ struct ThreeOneOSFiveApp: App {
                 }
                 .onOpenURL { url in
                     patchDraftCoordinator.presentImport(url)
+                }
+                .onAppear {
+                    checkForUpdate()
                 }
         }
     }

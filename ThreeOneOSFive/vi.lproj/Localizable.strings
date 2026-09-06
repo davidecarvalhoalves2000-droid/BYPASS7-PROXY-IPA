@@ -24,10 +24,10 @@
 "common.back" = "Quay lại";
 "common.finish" = "Hoàn thành";
 
-"update.title" = "Có bản cập nhật";
-"update.message" = "BYPASS7 PROXY %@ đã có trên GitHub.";
-"update.agree" = "Đồng ý";
-"update.dismiss" = "Không hiển thị lại";
+"update.title" = "Có bản cập nhật mới";
+"update.message" = "BYPASS7 PROXY %@ đã sẵn sàng.";
+"update.agree" = "Cập nhật";
+"update.dismiss" = "Để sau";
 "patch.error.wrong_password" = "Sai mật khẩu.";
 
 "attribution.title" = "Giới thiệu BYPASS7 PROXY";

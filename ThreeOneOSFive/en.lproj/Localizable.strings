@@ -24,10 +24,10 @@
 "common.back" = "Back";
 "common.finish" = "Finish";
 
-"update.title" = "Update available";
-"update.message" = "BYPASS7 PROXY %@ is available on GitHub.";
-"update.agree" = "OK";
-"update.dismiss" = "Don't show again";
+"update.title" = "New update available";
+"update.message" = "BYPASS7 PROXY %@ is available.";
+"update.agree" = "Update";
+"update.dismiss" = "Later";
 "patch.error.wrong_password" = "Incorrect password.";
 
 "attribution.title" = "About BYPASS7 PROXY";

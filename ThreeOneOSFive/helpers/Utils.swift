@@ -129,9 +129,7 @@ enum AppPaths {
 }
 
 enum AppUpdateChecker {
-    static let dismissedVersionKey = "update.dismissedVersion"
-    static let apiURL = URL(string: "https://api.github.com/repos/davidecarvalhoalves2000-droid/BYPASS7-PROXY/releases/latest")!
-    static let fallbackURL = URL(string: "https://github.com/davidecarvalhoalves2000-droid/BYPASS7-PROXY/releases/latest")!
+    static let manifestURL = URL(string: "https://raw.githubusercontent.com/davidecarvalhoalves2000-droid/BYPASS7-PROXY-IPA/main/update.json")!
 
     struct Offer: Identifiable {
         let id = UUID()
@@ -145,41 +143,36 @@ enum AppUpdateChecker {
             ?? "0"
     }
 
-    static func dismiss(version: String) {
-        UserDefaults.standard.set(version, forKey: dismissedVersionKey)
-    }
-
     static func check() async -> Offer? {
-        var request = URLRequest(url: apiURL)
+        var request = URLRequest(url: manifestURL)
         request.timeoutInterval = 15
         request.setValue("BYPASS7-PROXY", forHTTPHeaderField: "User-Agent")
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                 return nil
             }
-            let decoded = try JSONDecoder().decode(GitHubRelease.self, from: data)
-            let remote = normalize(decoded.tagName)
+            let manifest = try JSONDecoder().decode(UpdateManifest.self, from: data)
+            let remote = normalize(manifest.version)
             guard !remote.isEmpty,
                   isNewer(remote, than: currentVersion),
-                  UserDefaults.standard.string(forKey: dismissedVersionKey) != remote else {
+                  let url = URL(string: manifest.downloadURL) else {
                 return nil
             }
-            let url = URL(string: decoded.htmlURL) ?? fallbackURL
             return Offer(version: remote, url: url)
         } catch {
             return nil
         }
     }
 
-    private struct GitHubRelease: Decodable {
-        let tagName: String
-        let htmlURL: String
+    private struct UpdateManifest: Decodable {
+        let version: String
+        let downloadURL: String
 
         enum CodingKeys: String, CodingKey {
-            case tagName = "tag_name"
-            case htmlURL = "html_url"
+            case version
+            case downloadURL = "download_url"
         }
     }
 

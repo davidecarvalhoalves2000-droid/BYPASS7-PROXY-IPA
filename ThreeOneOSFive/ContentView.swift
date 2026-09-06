@@ -36,7 +36,7 @@ struct LoginView: View {
                     }
                     .accessibilityHidden(true)
 
-                    Text("VIVO")
+                    Text("BYPASS7 PROXY")
                         .font(.system(size: 26, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
 
@@ -204,7 +204,7 @@ struct ContentView: View {
                     )
                 }
             }
-            .navigationTitle("VIVO")
+            .navigationTitle("BYPASS7 PROXY")
             .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 300)
         } detail: {
             sectionContent(selectedVisibleSection)
@@ -387,7 +387,7 @@ private struct DashboardView: View {
         Section {
             if let url = URL(string: "https://discord.gg/bypass7proxys") {
                 Link(destination: url) {
-                    Label("Discord VIVO", systemImage: "bubble.left.and.bubble.right.fill")
+                    Label("Discord BYPASS7 PROXY", systemImage: "bubble.left.and.bubble.right.fill")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(AppTheme.accent)
                         .frame(maxWidth: .infinity)

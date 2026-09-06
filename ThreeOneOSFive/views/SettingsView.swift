@@ -14,7 +14,7 @@ struct SettingsView: View {
                         AppLogo(size: 40)
 
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("VIVO").font(.headline)
+                            Text("BYPASS7 PROXY").font(.headline)
                             Text(language.text("common.version", appVersion))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
