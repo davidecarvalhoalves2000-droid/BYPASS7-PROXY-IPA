@@ -198,7 +198,9 @@ enum PatchPackageLimits {
 }
 
 enum PatchPathValidator {
-    private static let applicationRoot = "/private/var/mobile/Containers/Data/Application"
+    private static let applicationRoot = canonicalFileURL(
+        URL(fileURLWithPath: "/private/var/mobile/Containers/Data/Application", isDirectory: true)
+    ).path
 
     static func canonicalBundleIdentifier(_ rawValue: String) throws -> String {
         let value = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
