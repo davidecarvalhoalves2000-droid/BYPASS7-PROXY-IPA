@@ -13,102 +13,98 @@ struct LoginView: View {
             VStack(spacing: 0) {
                 LinearGradient(
                     colors: [
-                        accent.opacity(0.55),
-                        Color.black,
-                        Color.black
+                        accent.opacity(0.22),
+                        Color.black.opacity(0)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 300)
+                .frame(height: 180)
                 Spacer()
             }
             .ignoresSafeArea()
 
-            VStack(spacing: 28) {
-                Spacer(minLength: 40)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 18) {
+                    Spacer(minLength: 28)
 
-                ZStack {
-                    Circle()
-                        .fill(accent.opacity(0.28))
-                        .frame(width: 150, height: 150)
-                    AppLogo(size: 108)
-                }
-                .accessibilityHidden(true)
-
-                Text("BYPASS7 PROXY")
-                    .font(.system(size: 30, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Key")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(accent)
-                    SecureField("Digite sua key", text: $viewModel.enteredKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($isKeyFieldFocused)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(Color.white.opacity(0.08))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(accent.opacity(isKeyFieldFocused ? 0.9 : 0.4), lineWidth: 1)
-                        )
-                        .foregroundStyle(.white)
-                        .tint(accent)
-                        .onSubmit { submit() }
-                }
-                .padding(.horizontal, 8)
-
-                Button(action: submit) {
-                    Group {
-                        if viewModel.isLoading {
-                            HStack(spacing: 10) {
-                                ProgressView()
-                                    .tint(.white)
-                                Text("Validando...")
-                            }
-                        } else if viewModel.isRevalidating {
-                            HStack(spacing: 10) {
-                                ProgressView()
-                                    .tint(.white)
-                                Text("Revalidando...")
-                            }
-                        } else {
-                            Text("Entrar")
-                        }
+                    ZStack {
+                        Circle()
+                            .fill(accent.opacity(0.12))
+                            .frame(width: 96, height: 96)
+                        AppLogo(size: 76)
                     }
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14)
-                            .fill(LinearGradient(
-                                colors: [accent, accent.opacity(0.7)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            ))
-                    )
-                }
-                .disabled(viewModel.isLoading || viewModel.isRevalidating)
-                .padding(.horizontal, 8)
+                    .accessibilityHidden(true)
 
-                if viewModel.showError {
-                    Text(viewModel.errorMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 16)
-                }
+                    Text("BYPASS7 PROXY")
+                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
 
-                Spacer(minLength: 40)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Key")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(accent)
+                        SecureField("Digite sua key", text: $viewModel.enteredKey)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($isKeyFieldFocused)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 12)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(Color.white.opacity(0.08))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(accent.opacity(isKeyFieldFocused ? 0.9 : 0.4), lineWidth: 1)
+                            )
+                            .foregroundStyle(.white)
+                            .tint(accent)
+                            .onSubmit { submit() }
+                    }
+                    .padding(.horizontal, 8)
+
+                    Button(action: submit) {
+                        Group {
+                            if viewModel.isLoading {
+                                HStack(spacing: 10) {
+                                    ProgressView()
+                                        .tint(.white)
+                                    Text("Validando...")
+                                }
+                            } else if viewModel.isRevalidating {
+                                HStack(spacing: 10) {
+                                    ProgressView()
+                                        .tint(.white)
+                                    Text("Revalidando...")
+                                }
+                            } else {
+                                Text("Entrar")
+                            }
+                        }
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .disabled(viewModel.isLoading || viewModel.isRevalidating)
+                    .padding(.horizontal, 8)
+
+                    if viewModel.showError {
+                        Text(viewModel.errorMessage)
+                            .font(.subheadline)
+                            .foregroundStyle(.red)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 16)
+                    }
+
+                    Spacer(minLength: 28)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 28)
             }
-            .padding(.horizontal, 28)
+            .scrollDismissesKeyboard(.interactively)
         }
         .preferredColorScheme(.dark)
         .onTapGesture {
