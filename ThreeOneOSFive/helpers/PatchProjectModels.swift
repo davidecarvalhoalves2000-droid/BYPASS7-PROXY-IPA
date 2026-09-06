@@ -262,9 +262,23 @@ enum PatchPathValidator {
         _ = try canonicalBundleIdentifier(bundleID)
         let path = try canonicalRelativePath(relativePath)
         let root = canonicalFileURL(containerRoot)
+        let parent = root.deletingLastPathComponent()
+        let uuidIsValid = UUID(uuidString: root.lastPathComponent) != nil
 
-        guard root.deletingLastPathComponent().path == applicationRoot,
-              UUID(uuidString: root.lastPathComponent) != nil
+        log(
+            "patch: target validation " +
+            "containerRoot=\(containerRoot.path) " +
+            "root.path=\(root.path) " +
+            "parent=\(parent.path) " +
+            "lastComponent=\(root.lastPathComponent) " +
+            "uuidValid=\(uuidIsValid) " +
+            "expectedRoot=\(applicationRoot) " +
+            "bundleID=\(bundleID) " +
+            "relativePath=\(relativePath)"
+        )
+
+        guard parent.path == applicationRoot,
+              uuidIsValid
         else {
             throw PatchPackageError.unsafeTargetPath
         }
