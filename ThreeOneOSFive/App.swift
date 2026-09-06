@@ -38,15 +38,9 @@ struct ThreeOneOSFiveApp: App {
                 .environmentObject(fileOperationCoordinator)
                 .environment(\.appLanguage, language)
                 .environment(\.locale, language.locale)
-                .alert(item: $updateOffer) { offer in
-                    Alert(
-                        title: Text(language.text("update.title")),
-                        message: Text(language.text("update.message", offer.version)),
-                        primaryButton: .default(Text(language.text("update.agree"))) {
-                            UIApplication.shared.open(offer.url)
-                        },
-                        secondaryButton: .cancel(Text(language.text("update.dismiss")))
-                    )
+                .fullScreenCover(item: $updateOffer) { offer in
+                    MandatoryUpdateView(offer: offer, language: language)
+                        .interactiveDismissDisabled()
                 }
                 .onChange(of: authViewModel.isAuthenticated) { isAuthenticated in
                     guard isAuthenticated else {
@@ -97,6 +91,57 @@ struct ThreeOneOSFiveApp: App {
     private func stopLicenseRevalidationTimer() {
         licenseRevalidationTimer?.invalidate()
         licenseRevalidationTimer = nil
+    }
+}
+
+private struct MandatoryUpdateView: View {
+    let offer: AppUpdateChecker.Offer
+    let language: AppLanguage
+
+    var body: some View {
+        ZStack {
+            AppTheme.pageBackground
+                .ignoresSafeArea()
+
+            VStack(spacing: 18) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundStyle(AppTheme.accent)
+
+                VStack(spacing: 7) {
+                    Text(language.text("update.title"))
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+
+                    Text(language.text("update.message", offer.version))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+
+                Button {
+                    UIApplication.shared.open(offer.url)
+                } label: {
+                    Text(language.text("update.agree"))
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(AppTheme.accent)
+            }
+            .padding(24)
+            .frame(maxWidth: 340)
+            .background(
+                Color(uiColor: .secondarySystemBackground),
+                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color.primary.opacity(0.08), lineWidth: 1)
+            }
+            .padding(24)
+        }
     }
 }
 
