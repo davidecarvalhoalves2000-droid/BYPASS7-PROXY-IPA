@@ -154,7 +154,32 @@ private struct InjectFeaturesView: View {
                 relativePath: Self.targetRelativePath,
                 containerRoot: containerRoot
             )
-            guard FileManager.default.fileExists(atPath: target.path) else {
+            let fileManager = FileManager.default
+            let targetExists = fileManager.fileExists(atPath: target.path)
+            guard targetExists else {
+                let documentsURL = containerRoot.appendingPathComponent("Documents", isDirectory: true)
+                let contentCacheURL = documentsURL.appendingPathComponent("contentcache", isDirectory: true)
+                let optionalURL = contentCacheURL.appendingPathComponent("Optional", isDirectory: true)
+                let iosURL = optionalURL.appendingPathComponent("ios", isDirectory: true)
+                let bundlesURL = iosURL.appendingPathComponent("gameassetbundles", isDirectory: true)
+                let directEntries = (try? fileManager.contentsOfDirectory(atPath: bundlesURL.path))?.sorted() ?? []
+                let matchingEntries = directEntries.filter { entry in
+                    let name = entry.lowercased()
+                    return name.contains("optionalab") || name.contains("avatar_66")
+                }
+                log(
+                    "patch: texture target diagnostic " +
+                    "containerRoot=\(containerRoot.path) " +
+                    "targetURL=\(target.path) " +
+                    "targetExists=\(targetExists) " +
+                    "Documents=\(fileManager.fileExists(atPath: documentsURL.path)) " +
+                    "contentcache=\(fileManager.fileExists(atPath: contentCacheURL.path)) " +
+                    "Optional=\(fileManager.fileExists(atPath: optionalURL.path)) " +
+                    "ios=\(fileManager.fileExists(atPath: iosURL.path)) " +
+                    "gameassetbundles=\(fileManager.fileExists(atPath: bundlesURL.path))"
+                )
+                log("patch: texture gameassetbundles direct entries=\(directEntries)")
+                log("patch: texture gameassetbundles similar entries=\(matchingEntries)")
                 throw TextureApplicationError.targetMissing
             }
             let values: URLResourceValues
