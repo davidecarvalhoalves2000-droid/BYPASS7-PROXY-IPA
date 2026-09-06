@@ -11,7 +11,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     HStack(spacing: 14) {
-                        AppLogo()
+                        AppLogo(size: 40)
 
                         VStack(alignment: .leading, spacing: 3) {
                             Text("BYPASS7 PROXY").font(.headline)
@@ -105,6 +105,8 @@ struct SettingsView: View {
                     )
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color(uiColor: .systemGroupedBackground))
             .tint(AppTheme.accent)
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)

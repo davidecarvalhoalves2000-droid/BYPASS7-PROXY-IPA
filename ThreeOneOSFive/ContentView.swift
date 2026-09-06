@@ -298,9 +298,12 @@ private struct DashboardView: View {
     var body: some View {
         NavigationStack {
             List {
+                dashboardHeader
                 deviceSection
                 discordSection
             }
+            .scrollContentBackground(.hidden)
+            .background(Color(uiColor: .systemGroupedBackground))
             .navigationBarTitleDisplayMode(.inline)
             .tint(AppTheme.accent)
             .toolbar {
@@ -308,6 +311,7 @@ private struct DashboardView: View {
                     Button { showLogs = true } label: {
                         Image(systemName: "apple.terminal")
                     }
+                    .foregroundStyle(.secondary)
                     .accessibilityLabel(language.text("accessibility.open_logs"))
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -320,6 +324,22 @@ private struct DashboardView: View {
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showLogs) { LogView() }
         }
+    }
+
+    private var dashboardHeader: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(language.text("tab.home"))
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Text(language.text("common.device"))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 6)
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 6, trailing: 20))
     }
 
     private var deviceSection: some View {

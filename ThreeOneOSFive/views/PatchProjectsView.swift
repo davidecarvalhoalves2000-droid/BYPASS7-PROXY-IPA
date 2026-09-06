@@ -211,7 +211,7 @@ private struct InjectFeaturesView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                     header
                     featureSection("FUNÇÕES DE AIMBOT") {
                         ForEach(Preset.allCases) { preset in
@@ -279,10 +279,13 @@ private struct InjectFeaturesView: View {
             VStack(spacing: 1) {
                 content()
             }
-            .background(Color.white.opacity(0.075), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(
+                Color.white.opacity(0.07),
+                in: RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius, style: .continuous)
+            )
             .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
+                RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.065), lineWidth: 1)
             }
         }
     }
@@ -307,7 +310,7 @@ private struct InjectFeaturesView: View {
                 .accessibilityLabel(preset.title)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 13)
+        .padding(.vertical, AppTheme.rowVerticalPadding)
     }
 
     private func textureRow(_ texture: TexturePreset) -> some View {
@@ -330,7 +333,7 @@ private struct InjectFeaturesView: View {
                 .accessibilityLabel(texture.title)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 13)
+        .padding(.vertical, AppTheme.rowVerticalPadding)
     }
 
     private func titleWithEdition(_ title: String, edition: GameEdition) -> some View {
@@ -367,8 +370,8 @@ private struct InjectFeaturesView: View {
                 Text(isOn ? "Aplicando…" : "Restaurando…")
             }
         }
-        .font(.caption)
-        .foregroundStyle(state.isOn ? AppTheme.accent : .secondary)
+        .font((state.isWorking || state.isOn) ? .caption.weight(.medium) : .caption)
+        .foregroundStyle((state.isWorking || state.isOn) ? AppTheme.accent : .secondary)
     }
 
     private func unavailableRow(title: String, symbol: String) -> some View {

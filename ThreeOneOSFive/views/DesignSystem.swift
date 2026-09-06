@@ -7,11 +7,14 @@ enum AppTheme {
     static let pageBackground = Color(uiColor: .systemBackground)
     static let consoleBackground = Color(uiColor: .secondarySystemBackground)
     static let pageInset: CGFloat = 16
+    static let sectionSpacing: CGFloat = 18
+    static let cardCornerRadius: CGFloat = 12
+    static let rowVerticalPadding: CGFloat = 11
     static let rowIconSize: CGFloat = 17
     static let rowIconFrame: CGFloat = 28
     static let fileRowIconSize: CGFloat = 17
     static let fileRowIconFrame: CGFloat = 30
-    static let fileRowHeight: CGFloat = 60
+    static let fileRowHeight: CGFloat = 56
     static let appIconSize: CGFloat = 32
     static let emptyIconSize: CGFloat = 30
     static let selectionIconSize: CGFloat = 18
@@ -25,7 +28,7 @@ struct AppRowIcon: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(tint.opacity(0.12))
             Image(systemName: systemName)
                 .font(.system(size: symbolSize, weight: .medium))
