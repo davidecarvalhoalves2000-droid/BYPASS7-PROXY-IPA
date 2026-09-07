@@ -47,6 +47,26 @@ final class PatchProjectStore: ObservableObject {
         uuidString: "A33C711D-7B57-47A4-859E-88284B342205"
     )!
     private static let autoUnlockableSaciPassword = "G7#vQ9!mZ2@rL8$xP4&kN6"
+    private static let autoUnlockableNeckLegitPackageID = UUID(
+        uuidString: "4FC10741-9FC5-43CD-B7D5-5516C3A6E3EF"
+    )!
+    private static let autoUnlockableNeckLegitPassword = "davi"
+    private static let autoUnlockableNeckHighPackageID = UUID(
+        uuidString: "F28F3ADA-BFFB-4174-B4FD-E9D4DE27CF1A"
+    )!
+    private static let autoUnlockableNeckHighPassword = "bypass7proxy"
+    private static let autoUnlockableLegitMaxPackageID = UUID(
+        uuidString: "D91EC200-F257-465B-8D11-B876BF9270D7"
+    )!
+    private static let autoUnlockableLegitMaxPassword = "PROXY"
+    private static let autoUnlockableUmbigoPackageID = UUID(
+        uuidString: "F9389CD1-23D1-4A01-B849-B3355F56682D"
+    )!
+    private static let autoUnlockableUmbigoPassword = "davi"
+    private static let autoUnlockableHeadBodyPackageID = UUID(
+        uuidString: "674439E6-B83F-4745-879E-5D74CC89F306"
+    )!
+    private static let autoUnlockableHeadBodyPassword = "FILES"
 
     private static func autoUnlockablePassword(for item: PatchLibraryItem) -> String? {
         guard item.isOfficialPreset else { return nil }
@@ -58,6 +78,21 @@ final class PatchProjectStore: ObservableObject {
         }
         if item.summary.packageID == autoUnlockableSaciPackageID {
             return autoUnlockableSaciPassword
+        }
+        if item.summary.packageID == autoUnlockableNeckLegitPackageID {
+            return autoUnlockableNeckLegitPassword
+        }
+        if item.summary.packageID == autoUnlockableNeckHighPackageID {
+            return autoUnlockableNeckHighPassword
+        }
+        if item.summary.packageID == autoUnlockableLegitMaxPackageID {
+            return autoUnlockableLegitMaxPassword
+        }
+        if item.summary.packageID == autoUnlockableUmbigoPackageID {
+            return autoUnlockableUmbigoPassword
+        }
+        if item.summary.packageID == autoUnlockableHeadBodyPackageID {
+            return autoUnlockableHeadBodyPassword
         }
         return nil
     }

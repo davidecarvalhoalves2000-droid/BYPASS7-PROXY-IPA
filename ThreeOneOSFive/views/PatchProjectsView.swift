@@ -33,6 +33,11 @@ private struct InjectFeaturesView: View {
         case headshot
         case saci
         case fps144
+        case neckLegit
+        case neckHigh
+        case legitMax
+        case umbigo
+        case headBodyMax
 
         var id: UUID {
             let packageID: String
@@ -40,6 +45,11 @@ private struct InjectFeaturesView: View {
             case .headshot: packageID = "5E07EA32-72BC-441D-94FE-3050EB124150"
             case .saci: packageID = "A33C711D-7B57-47A4-859E-88284B342205"
             case .fps144: packageID = "0856F902-5DD8-4721-A5E5-771F1D3EFA0B"
+            case .neckLegit: packageID = "4FC10741-9FC5-43CD-B7D5-5516C3A6E3EF"
+            case .neckHigh: packageID = "F28F3ADA-BFFB-4174-B4FD-E9D4DE27CF1A"
+            case .legitMax: packageID = "D91EC200-F257-465B-8D11-B876BF9270D7"
+            case .umbigo: packageID = "F9389CD1-23D1-4A01-B849-B3355F56682D"
+            case .headBodyMax: packageID = "674439E6-B83F-4745-879E-5D74CC89F306"
             }
             guard let id = UUID(uuidString: packageID) else {
                 preconditionFailure("Invalid bundled preset package ID: \(packageID)")
@@ -52,6 +62,11 @@ private struct InjectFeaturesView: View {
             case .headshot: return "HS PESCOÇO"
             case .saci: return "HS SACI"
             case .fps144: return "144 FPS"
+            case .neckLegit: return "HS PESCOÇO LEGIT"
+            case .neckHigh: return "HS PESCOÇO+ALTO"
+            case .legitMax: return "HS LEGIT"
+            case .umbigo: return "HS UMBIGO"
+            case .headBodyMax: return "HS CABEÇA+CORPO FFMAX"
             }
         }
 
@@ -60,6 +75,7 @@ private struct InjectFeaturesView: View {
             case .headshot: return "scope"
             case .saci: return "leaf"
             case .fps144: return "speedometer"
+            case .neckLegit, .neckHigh, .legitMax, .umbigo, .headBodyMax: return "scope"
             }
         }
 
@@ -67,6 +83,7 @@ private struct InjectFeaturesView: View {
             switch self {
             case .headshot: return .max
             case .saci, .fps144: return .normal
+            case .neckLegit, .neckHigh, .legitMax, .umbigo, .headBodyMax: return .max
             }
         }
     }
@@ -232,23 +249,27 @@ private struct InjectFeaturesView: View {
     @State private var actionAlert: PatchStoreAlert?
     @State private var isPatchOperationInFlight = false
     @State private var pendingAutoApplyFor: UUID?
+    @State private var selectedEdition: GameEdition = .normal
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.sectionSpacing) {
                     header
+                    editionPicker
                     featureSection("FUNÇÕES DE AIMBOT") {
-                        ForEach(Preset.allCases) { preset in
+                        ForEach(Preset.allCases.filter { $0.edition == selectedEdition }) { preset in
                             presetRow(preset)
                         }
                     }
                     featureSection("FUNÇÕES HOLOGRAMA") {
                         unavailableRow(title: "HOLOGRAMA ARMAS", symbol: "cube.transparent")
                     }
-                    featureSection("TEXTURAS") {
-                        ForEach(TexturePreset.allCases) { texture in
-                            textureRow(texture)
+                    if selectedEdition == .normal {
+                        featureSection("TEXTURAS") {
+                            ForEach(TexturePreset.allCases) { texture in
+                                textureRow(texture)
+                            }
                         }
                     }
                 }
@@ -289,6 +310,15 @@ private struct InjectFeaturesView: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.white)
         }
+    }
+
+    private var editionPicker: some View {
+        Picker("Edição do jogo", selection: $selectedEdition) {
+            Text("FREE FIRE NORMAL").tag(GameEdition.normal)
+            Text("FREE FIRE MAX").tag(GameEdition.max)
+        }
+        .pickerStyle(.segmented)
+        .tint(AppTheme.accent)
     }
 
     private func featureSection<Content: View>(
@@ -482,7 +512,7 @@ private struct InjectFeaturesView: View {
             return
         }
         guard !item.isLocked, let project = item.project else {
-            if item.isOfficialPreset, preset == .fps144 || preset == .headshot || preset == .saci {
+            if item.isOfficialPreset {
                 pendingAutoApplyFor = preset.id
                 store.requestUnlock(for: item) { [self] packageID, success in
                     guard packageID == pendingAutoApplyFor,

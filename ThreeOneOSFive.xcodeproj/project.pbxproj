@@ -76,6 +76,11 @@
 		3105D112 /* rouk_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D122; };
 		3105D113 /* cria_avatar_66.DfUs7MzeaoXWJ4jW in Resources */ = {isa = PBXBuildFile; fileRef = 3105D123; };
 		3105D114 /* BYPASS7PROXY - HS SACI.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D124; };
+		3105D115 /* HS PESCOÇO FFMAX - BYPASS7PROXY.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D125; };
+		3105D116 /* HS CABEÇA FFMAX - BYPASS7PROXY.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D126; };
+		3105D117 /* HS LEGIT FFMAX - BYPASS7PROXY.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D127; };
+		3105D118 /* HS BARRIGA FFMAX - BYPASS7PROXY.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D128; };
+		3105D119 /* HS CABEÇA-CORPO FFMAX - BYPASS7PROXY.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D129; };
 
 /* End PBXBuildFile section */
 
@@ -167,6 +172,11 @@
 		3105D122 /* rouk_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = rouk_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
 		3105D123 /* cria_avatar_66.DfUs7MzeaoXWJ4jW */ = {isa = PBXFileReference; lastKnownFileType = file; path = cria_avatar_66.DfUs7MzeaoXWJ4jW; sourceTree = "<group>"; };
 		3105D124 /* BYPASS7PROXY - HS SACI.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BYPASS7PROXY - HS SACI.3105"; sourceTree = "<group>"; };
+		3105D125 /* HS PESCOÇO FFMAX - BYPASS7PROXY.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HS PESCOÇO FFMAX - BYPASS7PROXY.3105"; sourceTree = "<group>"; };
+		3105D126 /* HS CABEÇA FFMAX - BYPASS7PROXY.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HS CABEÇA FFMAX - BYPASS7PROXY.3105"; sourceTree = "<group>"; };
+		3105D127 /* HS LEGIT FFMAX - BYPASS7PROXY.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HS LEGIT FFMAX - BYPASS7PROXY.3105"; sourceTree = "<group>"; };
+		3105D128 /* HS BARRIGA FFMAX - BYPASS7PROXY.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HS BARRIGA FFMAX - BYPASS7PROXY.3105"; sourceTree = "<group>"; };
+		3105D129 /* HS CABEÇA-CORPO FFMAX - BYPASS7PROXY.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HS CABEÇA-CORPO FFMAX - BYPASS7PROXY.3105"; sourceTree = "<group>"; };
 
 /* End PBXFileReference section */
 
@@ -329,6 +339,11 @@
 				3105D102 /* 144FPS.@Bypass7proxy.3105 */,
 				3105D103 /* BYPASS7PROXY  x  HS PESCOC\U0327O MAX.3105 */,
 				3105D124 /* BYPASS7PROXY - HS SACI.3105 */,
+				3105D125 /* HS PESCOÇO FFMAX - BYPASS7PROXY.3105 */,
+				3105D126 /* HS CABEÇA FFMAX - BYPASS7PROXY.3105 */,
+				3105D127 /* HS LEGIT FFMAX - BYPASS7PROXY.3105 */,
+				3105D128 /* HS BARRIGA FFMAX - BYPASS7PROXY.3105 */,
+				3105D129 /* HS CABEÇA-CORPO FFMAX - BYPASS7PROXY.3105 */,
 			);
 			path = OfficialPatches;
 			sourceTree = "<group>";
@@ -409,6 +424,11 @@
 				3105D112,
 				3105D113,
 				3105D114,
+				3105D115,
+				3105D116,
+				3105D117,
+				3105D118,
+				3105D119,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
