@@ -231,6 +231,20 @@ private struct InjectFeaturesView: View {
                 if let entries = directSimilarEntries(at: compulsoryIOSURL) {
                     log("patch: texture layout compulsory-ios entries=\(entries)")
                 }
+
+                let compulsoryBundlesURL = compulsoryIOSURL.appendingPathComponent("gameassetbundles", isDirectory: true)
+                if fileManager.fileExists(atPath: compulsoryBundlesURL.path) {
+                    let entries = (try? fileManager.contentsOfDirectory(atPath: compulsoryBundlesURL.path))?.sorted() ?? []
+                    let similarEntries = entries.filter { entry in
+                        let name = entry.lowercased()
+                        return name.contains("optionalab")
+                            || name.contains("avatar_66")
+                            || name.contains("avatar")
+                            || name.contains("gameasset")
+                    }
+                    log("patch: texture compulsory-gameassetbundles direct entries=\(entries)")
+                    log("patch: texture compulsory-gameassetbundles similar entries=\(similarEntries)")
+                }
                 throw TextureApplicationError.targetMissing
             }
             let values: URLResourceValues
