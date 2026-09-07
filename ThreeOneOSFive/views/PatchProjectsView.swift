@@ -244,6 +244,22 @@ private struct InjectFeaturesView: View {
                     }
                     log("patch: texture compulsory-gameassetbundles direct entries=\(entries)")
                     log("patch: texture compulsory-gameassetbundles similar entries=\(similarEntries)")
+
+                    let avatarURL = compulsoryBundlesURL.appendingPathComponent("avatar", isDirectory: true)
+                    let avatarExists = fileManager.fileExists(atPath: avatarURL.path)
+                    log("patch: texture compulsory-gameassetbundles avatar exists=\(avatarExists)")
+                    if avatarExists {
+                        let avatarEntries = (try? fileManager.contentsOfDirectory(atPath: avatarURL.path))?.sorted() ?? []
+                        let avatarSimilarEntries = avatarEntries.filter { entry in
+                            let name = entry.lowercased()
+                            return name.contains("optionalab")
+                                || name.contains("avatar_66")
+                                || name.contains("avatar")
+                                || name.contains("dfus7mzeaoxwj4jw")
+                        }
+                        log("patch: texture compulsory-gameassetbundles avatar direct entries=\(avatarEntries)")
+                        log("patch: texture compulsory-gameassetbundles avatar similar entries=\(avatarSimilarEntries)")
+                    }
                 }
                 throw TextureApplicationError.targetMissing
             }
