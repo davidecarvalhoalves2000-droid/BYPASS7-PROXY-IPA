@@ -6,9 +6,55 @@ import Combine
 // MARK: - Global logger
 class AppLog: ObservableObject {
     static let shared = AppLog()
+    private static let maxEntries = 500
     @Published var entries: [String] = []
+
+    private static func sanitized(_ message: String) -> String {
+#if DEBUG
+        return message
+#else
+        // These diagnostics are intentionally retained until the pending
+        // texture-container investigation is complete.
+        let temporaryTextureDiagnosticPrefixes = [
+            "patch: texture target diagnostic",
+            "patch: texture gameassetbundles direct entries",
+            "patch: texture gameassetbundles similar entries"
+        ]
+        if temporaryTextureDiagnosticPrefixes.contains(where: { message.contains($0) }) {
+            return message
+        }
+
+        let lowercasedMessage = message.lowercased()
+        if lowercasedMessage.hasPrefix("kexploit:") || lowercasedMessage.contains("kernel exploit") {
+            return "[3105] kernel operation status"
+        }
+
+        var result = message
+        let redactions: [(String, String)] = [
+            (#"/(?:private/)?var/[^\s]+"#, "<path>"),
+            (#"(?i)com\.[a-z0-9.-]+"#, "<bundle-id>"),
+            (#"(?i)bundleID=[^\s]+"#, "bundleID=<redacted>"),
+            (#"(?i)relativePath=[^\s]+"#, "relativePath=<redacted>"),
+            (#"(?i)(?:containerRoot|root\.path|targetURL|source|destination|currentPath|path)=[^\s]+"#, "path=<redacted>"),
+            (#"(?i)filename=[^\s]+"#, "filename=<redacted>"),
+            (#"(?i)0x[0-9a-f]+"#, "<address>"),
+            (#"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"#, "<uuid>")
+        ]
+        for (pattern, replacement) in redactions {
+            result = result.replacingOccurrences(of: pattern, with: replacement, options: .regularExpression)
+        }
+        return result
+#endif
+    }
+
     func append(_ msg: String) {
-        DispatchQueue.main.async { self.entries.append(msg) }
+        let safeMessage = Self.sanitized(msg)
+        DispatchQueue.main.async {
+            self.entries.append(safeMessage)
+            if self.entries.count > Self.maxEntries {
+                self.entries.removeFirst(self.entries.count - Self.maxEntries)
+            }
+        }
     }
 }
 func log(_ msg: String) { AppLog.shared.append("[3105] \(msg)") }

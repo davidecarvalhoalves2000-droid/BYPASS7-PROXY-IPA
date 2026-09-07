@@ -13,6 +13,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check for accidental secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          forbidden_files="$(git ls-files | grep -E '(^|/)(\.env(\.|$)|.*\.(pem|p12|pfx|key)$)' || true)"
+          if [ -n "$forbidden_files" ]; then
+            echo "::error::Potential secret files tracked:"
+            printf '%s\n' "$forbidden_files"
+            exit 1
+          fi
+          matches="$(git grep -IlE '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|Authorization:[[:space:]]*Bearer[[:space:]]+[A-Za-z0-9._-]+|(^|[^A-Za-z0-9])(sk_(live|test)_[A-Za-z0-9]+|gh[pousr]_[A-Za-z0-9]+)' -- . || true)"
+          if [ -n "$matches" ]; then
+            echo "::error::Potential embedded secret detected in:"
+            printf '%s\n' "$matches"
+            exit 1
+          fi
+
       - name: Select latest installed Xcode
         run: |
           ls -d /Applications/Xcode*.app | sort -V
@@ -36,7 +53,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            VALIDATE_PRODUCT=NO \
+            VALIDATE_PRODUCT=YES \
             build 2>&1 | tee build.log
 
       - name: Locate built .app

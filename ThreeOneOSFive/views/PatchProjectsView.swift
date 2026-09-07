@@ -185,6 +185,8 @@ private struct InjectFeaturesView: View {
                     let name = entry.lowercased()
                     return name.contains("optionalab") || name.contains("avatar_66")
                 }
+                // TEMPORARY RELEASE DIAGNOSTIC: retain these three messages
+                // until texture-container validation on a device is complete.
                 log(
                     "patch: texture target diagnostic " +
                     "containerRoot=\(containerRoot.path) " +
