@@ -66,7 +66,7 @@ private struct InjectFeaturesView: View {
             case .neckHigh: return "HS PESCOÇO+ALTO"
             case .legitMax: return "HS LEGIT"
             case .umbigo: return "HS UMBIGO"
-            case .headBodyMax: return "HS CABEÇA+CORPO FFMAX"
+            case .headBodyMax: return "HS CABEÇA+CORPO"
             }
         }
 
@@ -83,7 +83,8 @@ private struct InjectFeaturesView: View {
             switch self {
             case .headshot: return .max
             case .saci, .fps144: return .normal
-            case .neckLegit, .neckHigh, .legitMax, .umbigo, .headBodyMax: return .max
+            case .neckLegit, .neckHigh, .legitMax, .umbigo: return .max
+            case .headBodyMax: return .normal
             }
         }
     }
