@@ -109,6 +109,7 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(Color(uiColor: .systemGroupedBackground))
             .tint(AppTheme.accent)
+            .animation(.easeInOut(duration: AppTheme.motionDuration), value: languageCode)
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

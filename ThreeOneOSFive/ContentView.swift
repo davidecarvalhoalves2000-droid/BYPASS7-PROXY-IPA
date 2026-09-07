@@ -4,6 +4,7 @@ import UIKit
 struct LoginView: View {
     @ObservedObject var viewModel: AuthenticationViewModel
     @FocusState private var isKeyFieldFocused: Bool
+    @State private var contentVisible = false
 
     private let accent = AppTheme.accent
 
@@ -30,7 +31,7 @@ struct LoginView: View {
 
                     ZStack {
                         Circle()
-                            .fill(accent.opacity(0.12))
+                            .fill(AppTheme.accentSoft)
                             .frame(width: 96, height: 96)
                         AppLogo(size: 76)
                     }
@@ -52,11 +53,11 @@ struct LoginView: View {
                             .padding(.vertical, 12)
                             .background(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .fill(Color.white.opacity(0.08))
+                                    .fill(AppTheme.surface)
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12)
-                                    .stroke(accent.opacity(isKeyFieldFocused ? 0.9 : 0.4), lineWidth: 1)
+                                    .stroke(isKeyFieldFocused ? accent.opacity(0.9) : AppTheme.accentBorder, lineWidth: 1)
                             )
                             .foregroundStyle(.white)
                             .tint(accent)
@@ -89,6 +90,7 @@ struct LoginView: View {
                         .background(accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .disabled(viewModel.isLoading || viewModel.isRevalidating)
+                    .buttonStyle(AppPressableButtonStyle())
                     .padding(.horizontal, 8)
 
                     if viewModel.showError {
@@ -112,7 +114,7 @@ struct LoginView: View {
                                 )
                                 .overlay {
                                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                        .strokeBorder(AppTheme.accent.opacity(0.24), lineWidth: 1)
+                                        .strokeBorder(AppTheme.accentBorder, lineWidth: 1)
                                 }
                         }
                         .accessibilityLabel("Discord BYPASS7 PROXY")
@@ -125,10 +127,17 @@ struct LoginView: View {
                 .padding(.horizontal, 28)
             }
             .scrollDismissesKeyboard(.interactively)
+            .opacity(contentVisible ? 1 : 0)
+            .offset(y: contentVisible ? 0 : 8)
         }
         .preferredColorScheme(.dark)
         .onTapGesture {
             isKeyFieldFocused = false
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: AppTheme.motionDuration)) {
+                contentVisible = true
+            }
         }
     }
 
@@ -341,6 +350,7 @@ private struct DashboardView: View {
                     .accessibilityLabel(language.text("accessibility.open_settings"))
                 }
             }
+            .animation(.easeInOut(duration: AppTheme.motionDuration), value: appState.isSupported)
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showLogs) { LogView() }
         }

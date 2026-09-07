@@ -341,6 +341,7 @@ private struct InjectFeaturesView: View {
                 .padding(.vertical, 16)
             }
             .background(Color.black.ignoresSafeArea())
+            .animation(.easeInOut(duration: AppTheme.motionDuration), value: selectedEdition)
             .navigationTitle("INJETAR")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $store.passwordRequest, onDismiss: store.cancelUnlock) { _ in
@@ -404,7 +405,7 @@ private struct InjectFeaturesView: View {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: AppTheme.cardCornerRadius, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.065), lineWidth: 1)
+                    .strokeBorder(AppTheme.surfaceBorder, lineWidth: 1)
             }
         }
     }
@@ -430,6 +431,7 @@ private struct InjectFeaturesView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .contentShape(Rectangle())
     }
 
     private func textureRow(_ texture: TexturePreset) -> some View {

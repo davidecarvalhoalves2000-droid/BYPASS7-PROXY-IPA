@@ -94,6 +94,7 @@ struct FileBrowserView: View {
             }
             .listStyle(.insetGrouped)
             .environment(\.defaultMinListRowHeight, AppTheme.fileRowHeight)
+            .listRowSeparatorTint(Color.white.opacity(0.10))
             .scrollDismissesKeyboard(.interactively)
             .overlay {
                 Group {

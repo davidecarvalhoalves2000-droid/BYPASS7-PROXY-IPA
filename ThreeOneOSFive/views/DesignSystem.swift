@@ -4,6 +4,11 @@ enum AppTheme {
     static let accent = Color(
         uiColor: UIColor(red: 0.486, green: 0.227, blue: 0.929, alpha: 1.00)
     )
+    static let accentSoft = accent.opacity(0.14)
+    static let accentBorder = accent.opacity(0.28)
+    static let surface = Color.white.opacity(0.065)
+    static let surfaceBorder = Color.white.opacity(0.10)
+    static let motionDuration: Double = 0.22
     static let pageBackground = Color(uiColor: .systemBackground)
     static let consoleBackground = Color(uiColor: .secondarySystemBackground)
     static let pageInset: CGFloat = 16
@@ -36,6 +41,15 @@ struct AppRowIcon: View {
         }
         .frame(width: frameSize, height: frameSize)
         .accessibilityHidden(true)
+    }
+}
+
+struct AppPressableButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.easeOut(duration: AppTheme.motionDuration), value: configuration.isPressed)
     }
 }
 
