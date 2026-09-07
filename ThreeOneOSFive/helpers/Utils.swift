@@ -18,7 +18,12 @@ class AppLog: ObservableObject {
         let temporaryTextureDiagnosticPrefixes = [
             "patch: texture target diagnostic",
             "patch: texture gameassetbundles direct entries",
-            "patch: texture gameassetbundles similar entries"
+            "patch: texture gameassetbundles similar entries",
+            "patch: texture layout contentcache entries",
+            "patch: texture layout optional entries",
+            "patch: texture layout optional-ios entries",
+            "patch: texture layout compulsory entries",
+            "patch: texture layout compulsory-ios entries"
         ]
         if temporaryTextureDiagnosticPrefixes.contains(where: { message.contains($0) }) {
             return message

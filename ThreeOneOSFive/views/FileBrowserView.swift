@@ -87,7 +87,7 @@ struct FileBrowserView: View {
                     }
                 } header: {
                     Text(language.text("browser.items_count", Int64(filteredEntries.count)))
-                        .font(.caption)
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
                         .textCase(nil)
                 }

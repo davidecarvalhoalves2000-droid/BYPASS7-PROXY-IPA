@@ -99,6 +99,26 @@ struct LoginView: View {
                             .padding(.horizontal, 16)
                     }
 
+                    if let discordURL = URL(string: "https://discord.gg/bypass7proxys") {
+                        Link(destination: discordURL) {
+                            Label("Discord BYPASS7 PROXY", systemImage: "bubble.left.and.bubble.right.fill")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(AppTheme.accent)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(
+                                    AppTheme.accent.opacity(0.10),
+                                    in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                )
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                        .strokeBorder(AppTheme.accent.opacity(0.24), lineWidth: 1)
+                                }
+                        }
+                        .accessibilityLabel("Discord BYPASS7 PROXY")
+                        .padding(.horizontal, 8)
+                    }
+
                     Spacer(minLength: 28)
                 }
                 .frame(maxWidth: .infinity)
@@ -328,15 +348,18 @@ private struct DashboardView: View {
 
     private var dashboardHeader: some View {
         Section {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(language.text("tab.home"))
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text(language.text("common.device"))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                AppRowIcon(systemName: "house.fill", tint: AppTheme.accent, frameSize: 36)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(language.text("tab.home"))
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(language.text("common.device"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 5)
         }
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 6, trailing: 20))

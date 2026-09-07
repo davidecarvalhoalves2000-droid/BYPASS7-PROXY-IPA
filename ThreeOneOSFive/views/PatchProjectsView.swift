@@ -180,6 +180,22 @@ private struct InjectFeaturesView: View {
                 let optionalURL = contentCacheURL.appendingPathComponent("Optional", isDirectory: true)
                 let iosURL = optionalURL.appendingPathComponent("ios", isDirectory: true)
                 let bundlesURL = iosURL.appendingPathComponent("gameassetbundles", isDirectory: true)
+                let compulsoryURL = contentCacheURL.appendingPathComponent("Compulsory", isDirectory: true)
+                let compulsoryIOSURL = compulsoryURL.appendingPathComponent("ios", isDirectory: true)
+
+                func directSimilarEntries(at url: URL) -> [String]? {
+                    guard fileManager.fileExists(atPath: url.path) else { return nil }
+                    let entries = try? fileManager.contentsOfDirectory(atPath: url.path)
+                    return entries?.filter { entry in
+                        let name = entry.lowercased()
+                        return name.contains("avatar")
+                            || name.contains("optional")
+                            || name.contains("gameasset")
+                            || name.contains("bundle")
+                            || name.contains("cache")
+                    }.sorted()
+                }
+
                 let directEntries = (try? fileManager.contentsOfDirectory(atPath: bundlesURL.path))?.sorted() ?? []
                 let matchingEntries = directEntries.filter { entry in
                     let name = entry.lowercased()
@@ -200,6 +216,21 @@ private struct InjectFeaturesView: View {
                 )
                 log("patch: texture gameassetbundles direct entries=\(directEntries)")
                 log("patch: texture gameassetbundles similar entries=\(matchingEntries)")
+                if let entries = directSimilarEntries(at: contentCacheURL) {
+                    log("patch: texture layout contentcache entries=\(entries)")
+                }
+                if let entries = directSimilarEntries(at: optionalURL) {
+                    log("patch: texture layout optional entries=\(entries)")
+                }
+                if let entries = directSimilarEntries(at: iosURL) {
+                    log("patch: texture layout optional-ios entries=\(entries)")
+                }
+                if let entries = directSimilarEntries(at: compulsoryURL) {
+                    log("patch: texture layout compulsory entries=\(entries)")
+                }
+                if let entries = directSimilarEntries(at: compulsoryIOSURL) {
+                    log("patch: texture layout compulsory-ios entries=\(entries)")
+                }
                 throw TextureApplicationError.targetMissing
             }
             let values: URLResourceValues
@@ -277,7 +308,7 @@ private struct InjectFeaturesView: View {
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, 20)
+                .padding(.vertical, 16)
             }
             .background(Color.black.ignoresSafeArea())
             .navigationTitle("INJETAR")
@@ -328,7 +359,7 @@ private struct InjectFeaturesView: View {
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.caption.weight(.bold))
                 .tracking(0.8)
@@ -368,7 +399,7 @@ private struct InjectFeaturesView: View {
                 .accessibilityLabel(preset.title)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, AppTheme.rowVerticalPadding)
+        .padding(.vertical, 10)
     }
 
     private func textureRow(_ texture: TexturePreset) -> some View {
@@ -391,7 +422,7 @@ private struct InjectFeaturesView: View {
                 .accessibilityLabel(texture.title)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, AppTheme.rowVerticalPadding)
+        .padding(.vertical, 10)
     }
 
     private func titleWithEdition(_ title: String, edition: GameEdition) -> some View {
