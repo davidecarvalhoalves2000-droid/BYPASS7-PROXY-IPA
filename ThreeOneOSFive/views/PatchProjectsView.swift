@@ -38,6 +38,9 @@ private struct InjectFeaturesView: View {
         case legitMax
         case umbigo
         case headBodyMax
+        case altoNesquik
+        case barrigaNesquik
+        case pescocoNesquik
 
         var id: UUID {
             let packageID: String
@@ -50,6 +53,9 @@ private struct InjectFeaturesView: View {
             case .legitMax: packageID = "D91EC200-F257-465B-8D11-B876BF9270D7"
             case .umbigo: packageID = "F9389CD1-23D1-4A01-B849-B3355F56682D"
             case .headBodyMax: packageID = "674439E6-B83F-4745-879E-5D74CC89F306"
+            case .altoNesquik: packageID = "01EEE4BC-5AA0-4F09-82DB-FC3DBE3F1FE3"
+            case .barrigaNesquik: packageID = "07938D44-3F82-485B-B2B3-0C045AD85264"
+            case .pescocoNesquik: packageID = "E00C9B3E-D93F-4354-BBA3-3BFDF7C60E63"
             }
             guard let id = UUID(uuidString: packageID) else {
                 preconditionFailure("Invalid bundled preset package ID: \(packageID)")
@@ -67,6 +73,9 @@ private struct InjectFeaturesView: View {
             case .legitMax: return "HS LEGIT"
             case .umbigo: return "HS UMBIGO"
             case .headBodyMax: return "HS CABEÇA+CORPO"
+            case .altoNesquik: return "HS ALTO"
+            case .barrigaNesquik: return "HS BARRIGA"
+            case .pescocoNesquik: return "HS PESCOÇO"
             }
         }
 
@@ -75,7 +84,7 @@ private struct InjectFeaturesView: View {
             case .headshot: return "scope"
             case .saci: return "leaf"
             case .fps144: return "speedometer"
-            case .neckLegit, .neckHigh, .legitMax, .umbigo, .headBodyMax: return "scope"
+            case .neckLegit, .neckHigh, .legitMax, .umbigo, .headBodyMax, .altoNesquik, .barrigaNesquik, .pescocoNesquik: return "scope"
             }
         }
 
@@ -85,6 +94,8 @@ private struct InjectFeaturesView: View {
             case .saci, .fps144: return .normal
             case .neckLegit, .neckHigh, .legitMax, .umbigo: return .max
             case .headBodyMax: return .normal
+            case .altoNesquik: return .normal
+            case .barrigaNesquik, .pescocoNesquik: return .max
             }
         }
     }
@@ -326,6 +337,7 @@ private struct InjectFeaturesView: View {
                             presetRow(preset)
                         }
                     }
+
                     featureSection("FUNÇÕES HOLOGRAMA") {
                         unavailableRow(title: "HOLOGRAMA ARMAS", symbol: "cube.transparent")
                     }

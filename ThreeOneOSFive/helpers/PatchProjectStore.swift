@@ -67,6 +67,10 @@ final class PatchProjectStore: ObservableObject {
         uuidString: "674439E6-B83F-4745-879E-5D74CC89F306"
     )!
     private static let autoUnlockableHeadBodyPassword = "FILES"
+    private static let autoUnlockableAltoNesquikPackageID = UUID(uuidString: "01EEE4BC-5AA0-4F09-82DB-FC3DBE3F1FE3")!
+    private static let autoUnlockableBarrigaNesquikPackageID = UUID(uuidString: "07938D44-3F82-485B-B2B3-0C045AD85264")!
+    private static let autoUnlockablePescocoNesquikPackageID = UUID(uuidString: "E00C9B3E-D93F-4354-BBA3-3BFDF7C60E63")!
+    private static let autoUnlockableNesquikPassword = "001"
 
     private static func autoUnlockablePassword(for item: PatchLibraryItem) -> String? {
         guard item.isOfficialPreset else { return nil }
@@ -93,6 +97,11 @@ final class PatchProjectStore: ObservableObject {
         }
         if item.summary.packageID == autoUnlockableHeadBodyPackageID {
             return autoUnlockableHeadBodyPassword
+        }
+        if item.summary.packageID == autoUnlockableAltoNesquikPackageID ||
+           item.summary.packageID == autoUnlockableBarrigaNesquikPackageID ||
+           item.summary.packageID == autoUnlockablePescocoNesquikPackageID {
+            return autoUnlockableNesquikPassword
         }
         return nil
     }
