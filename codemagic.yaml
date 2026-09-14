@@ -63,11 +63,15 @@ workflows:
           APP_PATH=$(find build-clean/Build/Products -maxdepth 3 -type d -name '*.app' | head -n 1)
           test -n "$APP_PATH" && test -d "$APP_PATH"
           echo "APP_PATH=$APP_PATH"
-          EXECUTABLE=$(defaults read "$APP_PATH/Info.plist" CFBundleExecutable)
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")
+          BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")
+          echo "EXECUTABLE=$EXECUTABLE"
+          echo "VERSION=$VERSION"
+          echo "BUILD_NUMBER=$BUILD_NUMBER"
+          test -n "$EXECUTABLE"
           test -f "$APP_PATH/$EXECUTABLE"
           wc -c "$APP_PATH/$EXECUTABLE"
-          defaults read "$APP_PATH/Info.plist" CFBundleShortVersionString
-          defaults read "$APP_PATH/Info.plist" CFBundleVersion
           for resource in \
             'Hs Alto -NESQUIK.3105' \
             'Hs Barriga -NESQUIK.3105' \
