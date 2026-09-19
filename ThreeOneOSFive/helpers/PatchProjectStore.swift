@@ -71,6 +71,9 @@ final class PatchProjectStore: ObservableObject {
     private static let autoUnlockableBarrigaNesquikPackageID = UUID(uuidString: "07938D44-3F82-485B-B2B3-0C045AD85264")!
     private static let autoUnlockablePescocoNesquikPackageID = UUID(uuidString: "E00C9B3E-D93F-4354-BBA3-3BFDF7C60E63")!
     private static let autoUnlockableNesquikPassword = "001"
+    private static let autoUnlockableAltoAntenaPackageID = UUID(uuidString: "D5E35581-DD25-4318-A41E-DDB3585F7642")!
+    private static let autoUnlockablePeitoAntenaPackageID = UUID(uuidString: "960F1E6D-E005-4E37-A2CE-387DA603D11F")!
+    private static let autoUnlockableAntenaPassword = "12982938231gh77xx"
 
     private static func autoUnlockablePassword(for item: PatchLibraryItem) -> String? {
         guard item.isOfficialPreset else { return nil }
@@ -102,6 +105,10 @@ final class PatchProjectStore: ObservableObject {
            item.summary.packageID == autoUnlockableBarrigaNesquikPackageID ||
            item.summary.packageID == autoUnlockablePescocoNesquikPackageID {
             return autoUnlockableNesquikPassword
+        }
+        if item.summary.packageID == autoUnlockableAltoAntenaPackageID ||
+           item.summary.packageID == autoUnlockablePeitoAntenaPackageID {
+            return autoUnlockableAntenaPassword
         }
         return nil
     }

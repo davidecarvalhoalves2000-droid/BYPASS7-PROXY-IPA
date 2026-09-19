@@ -41,6 +41,8 @@ private struct InjectFeaturesView: View {
         case altoNesquik
         case barrigaNesquik
         case pescocoNesquik
+        case altoAntena
+        case peitoAntena
 
         var id: UUID {
             let packageID: String
@@ -56,6 +58,8 @@ private struct InjectFeaturesView: View {
             case .altoNesquik: packageID = "01EEE4BC-5AA0-4F09-82DB-FC3DBE3F1FE3"
             case .barrigaNesquik: packageID = "07938D44-3F82-485B-B2B3-0C045AD85264"
             case .pescocoNesquik: packageID = "E00C9B3E-D93F-4354-BBA3-3BFDF7C60E63"
+            case .altoAntena: packageID = "D5E35581-DD25-4318-A41E-DDB3585F7642"
+            case .peitoAntena: packageID = "960F1E6D-E005-4E37-A2CE-387DA603D11F"
             }
             guard let id = UUID(uuidString: packageID) else {
                 preconditionFailure("Invalid bundled preset package ID: \(packageID)")
@@ -76,6 +80,8 @@ private struct InjectFeaturesView: View {
             case .altoNesquik: return "HS ALTO"
             case .barrigaNesquik: return "HS BARRIGA"
             case .pescocoNesquik: return "HS PESCOÇO"
+            case .altoAntena: return "HS ALTO+ANTENA"
+            case .peitoAntena: return "HS PEITO+ANTENA"
             }
         }
 
@@ -84,7 +90,7 @@ private struct InjectFeaturesView: View {
             case .headshot: return "scope"
             case .saci: return "leaf"
             case .fps144: return "speedometer"
-            case .neckLegit, .neckHigh, .legitMax, .umbigo, .headBodyMax, .altoNesquik, .barrigaNesquik, .pescocoNesquik: return "scope"
+            case .neckLegit, .neckHigh, .legitMax, .umbigo, .headBodyMax, .altoNesquik, .barrigaNesquik, .pescocoNesquik, .altoAntena, .peitoAntena: return "scope"
             }
         }
 
@@ -96,6 +102,7 @@ private struct InjectFeaturesView: View {
             case .headBodyMax: return .normal
             case .altoNesquik: return .normal
             case .barrigaNesquik, .pescocoNesquik: return .max
+            case .altoAntena, .peitoAntena: return .normal
             }
         }
     }
@@ -424,11 +431,18 @@ private struct InjectFeaturesView: View {
 
     private func presetRow(_ preset: Preset) -> some View {
         let state = states[preset.id] ?? .unknown
+        let isLocked = preset != .altoAntena && preset != .peitoAntena
         return HStack(spacing: 12) {
-            AppRowIcon(systemName: preset.symbol, tint: AppTheme.accent, frameSize: 34)
+            AppRowIcon(systemName: isLocked ? "lock.doc.fill" : preset.symbol, tint: isLocked ? .secondary : AppTheme.accent, frameSize: 34)
             VStack(alignment: .leading, spacing: 3) {
                 titleWithEdition(preset.title, edition: preset.edition)
-                statusText(for: state)
+                if isLocked {
+                    Text("BLOQUEADO")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    statusText(for: state)
+                }
             }
             Spacer(minLength: 12)
             if state.isWorking {
@@ -438,7 +452,7 @@ private struct InjectFeaturesView: View {
             }
             Toggle("", isOn: toggleBinding(for: preset))
                 .labelsHidden()
-                .disabled(state.isWorking || isPatchOperationInFlight || store.isBusy)
+                .disabled(isLocked || state.isWorking || isPatchOperationInFlight || store.isBusy)
                 .accessibilityLabel(preset.title)
         }
         .padding(.horizontal, 14)

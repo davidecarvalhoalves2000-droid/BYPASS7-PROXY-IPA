@@ -84,6 +84,8 @@
 		3105D130 /* Hs Alto -NESQUIK.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D131; };
 		3105D132 /* Hs Barriga -NESQUIK.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D133; };
 		3105D134 /* Hs Pescoço -NESQUIK.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D135; };
+		3105D136 /* HS ALTO-ANTENA ATUALIZADO OBB55 -- bypass7.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D137; };
+		3105D138 /* HS DISFARÇADO - ANTENA PEITO -- bypass7.3105 in Resources */ = {isa = PBXBuildFile; fileRef = 3105D139; };
 
 /* End PBXBuildFile section */
 
@@ -183,6 +185,8 @@
 		3105D131 /* Hs Alto -NESQUIK.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Hs Alto -NESQUIK.3105"; sourceTree = "<group>"; };
 		3105D133 /* Hs Barriga -NESQUIK.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Hs Barriga -NESQUIK.3105"; sourceTree = "<group>"; };
 		3105D135 /* Hs Pescoço -NESQUIK.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Hs Pescoço -NESQUIK.3105"; sourceTree = "<group>"; };
+		3105D137 /* HS ALTO-ANTENA ATUALIZADO OBB55 -- bypass7.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HS ALTO-ANTENA ATUALIZADO OBB55 -- bypass7.3105"; sourceTree = "<group>"; };
+		3105D139 /* HS DISFARÇADO - ANTENA PEITO -- bypass7.3105 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HS DISFARÇADO - ANTENA PEITO -- bypass7.3105"; sourceTree = "<group>"; };
 
 /* End PBXFileReference section */
 
@@ -353,6 +357,8 @@
 				3105D131 /* Hs Alto -NESQUIK.3105 */,
 				3105D133 /* Hs Barriga -NESQUIK.3105 */,
 				3105D135 /* Hs Pescoço -NESQUIK.3105 */,
+				3105D137 /* HS ALTO-ANTENA ATUALIZADO OBB55 -- bypass7.3105 */,
+				3105D139 /* HS DISFARÇADO - ANTENA PEITO -- bypass7.3105 */,
 			);
 			path = OfficialPatches;
 			sourceTree = "<group>";
@@ -437,7 +443,7 @@
 				3105D116,
 				3105D117,
 				3105D118,
-				3105D119, 3105D130, 3105D132, 3105D134,
+				3105D119, 3105D130, 3105D132, 3105D134, 3105D136, 3105D138,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
