@@ -340,7 +340,11 @@ private struct InjectFeaturesView: View {
                     header
                     editionPicker
                     featureSection("FUNÇÕES DE AIMBOT") {
-                        ForEach(Preset.allCases.filter { $0.edition == selectedEdition }) { preset in
+                        ForEach(Preset.allCases.filter { $0.edition == selectedEdition }.sorted {
+                            let lhsIsNew = $0 == .altoAntena || $0 == .peitoAntena
+                            let rhsIsNew = $1 == .altoAntena || $1 == .peitoAntena
+                            return lhsIsNew && !rhsIsNew
+                        }) { preset in
                             presetRow(preset)
                         }
                     }
@@ -462,11 +466,18 @@ private struct InjectFeaturesView: View {
 
     private func textureRow(_ texture: TexturePreset) -> some View {
         let state = states[texture.id] ?? .unknown
+        let isLocked = true
         return HStack(spacing: 12) {
-            AppRowIcon(systemName: "person.crop.square", tint: AppTheme.accent, frameSize: 34)
+            AppRowIcon(systemName: isLocked ? "lock.doc.fill" : "person.crop.square", tint: isLocked ? .secondary : AppTheme.accent, frameSize: 34)
             VStack(alignment: .leading, spacing: 3) {
                 titleWithEdition(texture.title, edition: texture.edition)
-                statusText(for: state)
+                if isLocked {
+                    Text("BLOQUEADO")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    statusText(for: state)
+                }
             }
             Spacer(minLength: 12)
             if state.isWorking {
@@ -476,7 +487,7 @@ private struct InjectFeaturesView: View {
             }
             Toggle("", isOn: textureToggleBinding(for: texture))
                 .labelsHidden()
-                .disabled(state.isWorking || isPatchOperationInFlight || store.isBusy)
+                .disabled(isLocked || state.isWorking || isPatchOperationInFlight || store.isBusy)
                 .accessibilityLabel(texture.title)
         }
         .padding(.horizontal, 14)
